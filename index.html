@@ -1,0 +1,2954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Happy Birthday World Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#25304d; --muted:#66708c; --pink:#ff5d8f; --pink-dark:#c2436e;
+  --lav:#8b6fe8; --teal:#12b5a5; --sun:#ffb703; --good:#159a6c;
+  --hud:rgba(37,48,77,.82); --hud-line:rgba(255,255,255,.85);
+  --shadow:0 10px 26px rgba(10,40,70,.35);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:#8fd4f7}
+button{font:inherit;cursor:pointer;min-height:40px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2{font-family:"Baloo 2","Nunito",sans-serif;line-height:1.08;margin:0}
+
+/* ===== full-screen game ===== */
+.stage{position:fixed;inset:0;height:100dvh;width:100%;overflow:hidden;
+  background:#8fd4f7;touch-action:none;isolation:isolate;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+#world3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;z-index:1}
+#world3d:active{cursor:grabbing}
+/* TV video element screen-la theriya koodadhu — 3D TV screen-la mattum dhaan
+   play aaganum. Periya video element irundha phone-la game-ku mela video
+   mattum oodura maari theriyum, adhaan chinna invisible-a vechirukom. */
+#cinemaVideo{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:0}
+#worldLoading{position:absolute;inset:0;z-index:60;display:grid;place-items:center;text-align:center;
+  padding:24px;color:#fff;font-family:"Baloo 2",sans-serif;font-size:24px;font-weight:800;
+  background:linear-gradient(160deg,#3d9be0,#8b6fe8);transition:opacity .5s}
+#worldLoading.hide{opacity:0;pointer-events:none;visibility:hidden}
+#flash{position:absolute;inset:0;z-index:47;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:flashGo .55s ease-out}
+@keyframes flashGo{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
+
+/* name tags + speech bubble (projected from 3D) */
+.nametag3d{position:absolute;z-index:30;transform:translate(-50%,-100%);pointer-events:none;
+  background:rgba(37,48,77,.88);color:#fff;font-size:11.5px;font-weight:900;
+  padding:3px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 10px rgba(10,40,70,.35)}
+#tag1{background:var(--pink)}
+.bubble{pointer-events:none;position:absolute;z-index:31;left:50%;top:18%;
+  transform:translate(-50%,-100%);width:max-content;max-width:min(260px,72vw);
+  background:#fff;color:var(--ink);font-weight:900;font-size:13.5px;line-height:1.3;text-align:center;
+  padding:9px 14px;border-radius:16px;box-shadow:0 8px 20px rgba(20,50,80,.3);
+  opacity:0;transition:opacity .25s}
+.bubble.show{opacity:1}
+.bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+
+/* ===== HUD ===== */
+.hud-top-left{position:absolute;z-index:40;top:max(10px,env(safe-area-inset-top,0px));left:10px;
+  display:flex;gap:7px;flex-wrap:wrap;max-width:52vw}
+.pill{background:var(--hud);border:2px solid var(--hud-line);color:#fff;border-radius:999px;
+  padding:7px 13px;font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:6px;
+  box-shadow:var(--shadow);min-height:40px}
+.pill .heart{color:#ff8fab}.pill .star{color:var(--sun)}
+button.pill:active{transform:scale(.96)}
+.hud-top-right{position:absolute;z-index:40;top:max(10px,env(safe-area-inset-top,0px));right:10px;
+  display:flex;gap:7px}
+.tv-controls{position:absolute;z-index:39;top:max(10px,env(safe-area-inset-top,0px));left:50%;
+  transform:translateX(-50%);display:flex;gap:6px;align-items:stretch}
+.tv-controls button{border:2px solid var(--hud-line);background:var(--hud);color:#fff;
+  border-radius:999px;font-weight:900;padding:7px 12px;min-height:40px;box-shadow:var(--shadow);font-size:13px}
+#tvOpen{max-width:34vw}
+#tvNow{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam-hint{position:absolute;z-index:38;top:calc(max(10px,env(safe-area-inset-top,0px)) + 48px);left:50%;
+  transform:translateX(-50%);background:rgba(37,48,77,.55);color:#fff;
+  font-size:11px;font-weight:900;padding:5px 11px;border-radius:999px;pointer-events:none;white-space:nowrap}
+@media(max-width:640px){
+  .tv-controls{top:calc(max(10px,env(safe-area-inset-top,0px)) + 48px)}
+  #tvOpen{max-width:56vw}
+  .cam-hint{display:none}
+  .hud-top-left{max-width:70vw}
+}
+
+/* quest + settings panels (in-game) */
+.game-panel{position:absolute;z-index:44;top:calc(max(10px,env(safe-area-inset-top,0px)) + 56px);
+  width:min(330px,88vw);background:rgba(255,255,255,.96);border:3px solid var(--pink);
+  border-radius:20px;box-shadow:var(--shadow);padding:16px 18px;
+  display:none;
+  max-height:calc(100dvh - 130px);overflow:auto}
+.game-panel.show{display:block;animation:panelIn .22s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#questPanel{left:10px}
+#settingsPanel{right:10px;border-color:var(--lav)}
+.game-panel h2{font-size:21px;margin-bottom:8px}
+.game-panel .sub{color:var(--muted);font-weight:700;font-size:13.5px;margin:0 0 10px;line-height:1.5}
+.quest{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-weight:800;color:var(--muted);font-size:14px;line-height:1.35}
+.quest .dot{flex:0 0 25px;width:25px;height:25px;border-radius:50%;border:2.5px solid #dbe7f5;
+  display:grid;place-items:center;font-size:13px;color:#fff;background:transparent;margin-top:1px}
+.quest.done{color:var(--ink)} .quest.done .dot{background:var(--good);border-color:var(--good)}
+.celebrate{display:none;margin-top:12px;background:linear-gradient(120deg,#ffe3ee,#ece5ff);
+  border-radius:14px;padding:13px;text-align:center;font-weight:900;line-height:1.45}
+.celebrate.show{display:block}
+.game-panel label{display:block;font-weight:900;font-size:13px;color:var(--muted);margin-top:10px}
+.game-panel input{display:block;width:100%;margin-top:5px;padding:10px 12px;border-radius:12px;
+  border:2px solid #dbe7f5;background:#f3f8ff;color:var(--ink);font:inherit;font-weight:800;min-height:44px}
+
+/* action bar (right side, in-game) */
+.action-bar{position:absolute;z-index:40;right:10px;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 86px);
+  display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.action-bar button{border:2px solid var(--hud-line);border-radius:999px;padding:8px 15px;
+  font-weight:900;font-size:13.5px;color:#fff;background:var(--pink);box-shadow:var(--shadow);
+  min-height:40px;transition:transform .15s}
+.action-bar button:active{transform:scale(.95)}
+.action-bar .lav{background:var(--lav)} .action-bar .teal{background:var(--teal)}
+.action-bar .sunny{background:var(--sun);color:#5b3b00}
+.action-bar .cake{background:var(--pink-dark)}
+.action-bar .dark{background:var(--hud)}
+
+/* joystick */
+.joystick{position:absolute;z-index:40;left:14px;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);
+  width:104px;height:104px;border-radius:50%;
+  background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.8);backdrop-filter:blur(2px);
+  touch-action:none;cursor:grab;box-shadow:0 10px 22px rgba(15,40,70,.3)}
+.joystick:active{cursor:grabbing}
+.joystick::before,.joystick::after{content:"";position:absolute;background:rgba(255,255,255,.55)}
+.joystick::before{left:50%;top:10%;bottom:10%;width:2px;transform:translateX(-50%)}
+.joystick::after{top:50%;left:10%;right:10%;height:2px;transform:translateY(-50%)}
+.joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;z-index:2;
+  background:radial-gradient(circle at 35% 32%,#ffd6e4,#ff5d8f 72%);border:2px solid #fff;
+  transform:translate(-50%,-50%);box-shadow:0 6px 14px rgba(160,30,80,.45);pointer-events:none}
+.joy-label{position:absolute;left:50%;top:-22px;transform:translateX(-50%);white-space:nowrap;
+  font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 5px rgba(10,40,70,.85)}
+
+/* interact prompt */
+#interactBtn{display:none;position:absolute;z-index:42;left:50%;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+  transform:translate(-50%,10px);border:2px solid #fff;border-radius:999px;
+  padding:14px 22px;font-weight:900;font-size:15.5px;color:#fff;background:var(--pink);
+  box-shadow:0 10px 24px rgba(255,93,143,.55);opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;max-width:64vw;min-height:52px}
+#interactBtn.show{display:block;opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+
+/* mini-game HUDs */
+.mini-hud{position:absolute;z-index:41;left:50%;transform:translate(-50%,-8px);
+  top:calc(max(10px,env(safe-area-inset-top,0px)) + 96px);
+  background:var(--hud);border:2px solid var(--hud-line);color:#fff;border-radius:18px;
+  padding:10px 16px;font-weight:900;font-size:14px;box-shadow:var(--shadow);
+  display:none;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;
+  max-width:92vw;text-align:center}
+.mini-hud.show{display:flex;transform:translate(-50%,0)}
+.mini-hud button{border:2px solid #fff;background:var(--pink);color:#fff;border-radius:999px;
+  padding:7px 14px;font-weight:900;font-size:13px;min-height:38px}
+.mini-hud button:disabled{opacity:.5}
+.mini-hud button.ghost{background:transparent}
+@media(max-width:640px){.mini-hud{top:calc(max(10px,env(safe-area-inset-top,0px)) + 104px)}}
+#cakeHud{top:auto;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 88px);
+  transform:translate(-50%,8px)}
+#cakeHud.show{display:flex;transform:translate(-50%,0)}
+
+/* oonjal HUD */
+#oonjalHud{position:absolute;inset:0;z-index:41;pointer-events:none;display:none}
+#oonjalHud.show{display:block}
+.oonjal-controls{position:absolute;left:50%;transform:translateX(-50%);justify-content:center;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 20px);
+  display:flex;gap:10px;pointer-events:auto;width:min(240px,60vw)}
+.oonjal-controls button{flex:1;border:2px solid #fff;border-radius:999px;padding:15px 10px;
+  font-weight:900;font-size:15px;color:#fff;background:var(--pink);box-shadow:var(--shadow);
+  min-height:56px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.oonjal-controls button:active{transform:scale(.96)}
+.oonjal-controls #swExit{flex:1;background:var(--hud);padding:15px 16px}
+
+/* start splash (inside the game) */
+#splash{position:absolute;inset:0;z-index:50;display:grid;place-items:end center;
+  padding:20px 16px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 26px);
+  background:linear-gradient(rgba(20,30,60,0) 40%,rgba(20,30,60,.45));
+  transition:opacity .45s}
+#splash.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+.splash-card{background:rgba(255,255,255,.97);border:3px solid var(--pink);border-radius:26px;
+  box-shadow:var(--shadow);padding:22px 24px;text-align:center;width:min(520px,94vw)}
+.splash-card h1{font-size:clamp(28px,6vw,40px)}
+.splash-card h1 .pink{color:var(--pink)} .splash-card h1 .lav{color:var(--lav)}
+.splash-card .wish{font-family:"Baloo 2",sans-serif;font-size:clamp(18px,4.4vw,24px);
+  color:var(--pink-dark);font-weight:800;margin:6px 0 4px}
+.splash-card p{color:var(--muted);font-weight:800;margin:6px 0 16px;line-height:1.55;font-size:14.5px}
+#playBtn{border:none;border-radius:999px;padding:15px 44px;font-weight:900;font-size:18px;
+  color:#fff;background:var(--pink);box-shadow:0 10px 24px rgba(255,93,143,.5);min-height:56px}
+#playBtn:active{transform:scale(.96)}
+
+/* in-game overlays: photo/video viewer + letter */
+.overlay{position:absolute;inset:0;z-index:55;background:rgba(18,24,43,.66);backdrop-filter:blur(4px);
+  display:none;place-items:center;padding:16px}
+.overlay.open{display:grid}
+.modal{background:#fff;color:var(--ink);border-radius:24px;max-width:560px;width:100%;
+  max-height:92dvh;overflow:auto;padding:18px;box-shadow:var(--shadow)}
+.modal h2{font-size:25px}
+.modal .sub{color:var(--muted);font-weight:700;margin:5px 0 14px}
+.preview{position:relative;border-radius:16px;overflow:hidden;height:min(54dvh,540px);display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--g1,#ffb3c9),var(--g2,#8b6fe8));color:#fff;text-align:center;padding:18px}
+.preview img,.preview video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101827}
+.preview .empty svg{width:64px;height:64px}
+.preview .empty b{font-family:"Baloo 2",sans-serif;font-size:21px;display:block;margin-top:8px}
+.preview .empty span{font-weight:800;opacity:.92}
+.modal label{font-weight:900;font-size:13px;color:var(--muted);display:block;margin-top:14px}
+.modal input[type="text"]{width:100%;margin-top:5px;padding:11px 12px;border-radius:12px;border:2px solid #dbe7f5;
+  background:#f3f8ff;color:var(--ink);font:inherit;font-weight:800;min-height:46px}
+.sound-btn{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;
+  display:none;border:2px solid #fff;background:var(--pink);color:#fff;border-radius:999px;
+  padding:12px 22px;font-weight:900;font-size:15px;min-height:48px;white-space:nowrap;
+  box-shadow:0 10px 24px rgba(255,93,143,.55)}
+.sound-btn.show{display:block}
+.modal .row{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.modal .row .btn{flex:1}
+.btn{border:none;border-radius:999px;padding:11px 18px;font-weight:900;color:#fff;background:var(--pink);
+  box-shadow:0 6px 16px rgba(255,93,143,.35);min-height:46px}
+.btn:active{transform:scale(.97)}
+.btn.lav{background:var(--lav)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid #dbe7f5;box-shadow:none}
+.letter-card{background:#fff7fa;border:3px dashed var(--pink);border-radius:24px;max-width:560px;width:100%;
+  max-height:92dvh;overflow:auto;padding:24px;box-shadow:var(--shadow);line-height:1.75;font-weight:700}
+.letter-card h2{color:var(--pink-dark);font-size:26px;margin-bottom:10px}
+.letter-card .sign{font-family:"Baloo 2",sans-serif;font-size:19px;color:var(--pink)}
+.letter-card .sign .signature{display:block;font-size:30px;line-height:1.25;margin-top:2px}
+.confetti{position:fixed;top:-16px;z-index:70;width:10px;height:16px;border-radius:3px;pointer-events:none;
+  animation:confFall linear forwards}
+@keyframes confFall{to{transform:translateY(108dvh) rotate(720deg);opacity:.85}}
+
+/* ===== landscape (short height): compact HUD so ellame screen-la fit aagum ===== */
+@media (orientation:landscape) and (max-height:540px){
+  .hud-top-left{top:8px;left:8px}
+  .hud-top-right{top:8px;right:8px}
+  .pill{padding:5px 11px;font-size:12.5px;min-height:34px}
+  .tv-controls{top:8px}
+  .tv-controls button{padding:5px 11px;min-height:34px;font-size:12.5px}
+  .cam-hint{display:none}
+  .bubble{font-size:12.5px;padding:7px 12px}
+  .game-panel{top:52px;max-height:calc(100dvh - 66px);padding:13px 16px}
+  .action-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px;right:8px;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 10px)}
+  .action-bar button{padding:6px 10px;font-size:12.5px;min-height:34px;white-space:nowrap}
+  .joystick{width:92px;height:92px;left:12px;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 12px)}
+  .joy-knob{width:40px;height:40px}
+  #interactBtn{max-width:36vw;padding:11px 18px;font-size:14px;min-height:46px;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px)}
+  .mini-hud{top:52px;padding:7px 13px;font-size:13px}
+  #cakeHud{top:auto;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 72px)}
+      .oonjal-controls{width:min(240px,60vw);
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 10px)}
+  .oonjal-controls button{padding:10px;min-height:46px;font-size:14px}
+  #splash{padding:12px 16px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px)}
+  .splash-card{padding:14px 22px;width:min(580px,94vw)}
+  .splash-card h1{font-size:30px}
+  .splash-card .wish{font-size:19px;margin:3px 0 2px}
+  .splash-card p{font-size:13px;margin:4px 0 10px;line-height:1.45}
+  #playBtn{padding:11px 38px;font-size:16px;min-height:48px}
+  .modal{max-height:94dvh;padding:14px 18px}
+  .preview{height:min(46dvh,420px)}
+  .letter-card{max-height:94dvh;padding:18px 22px}
+}
+/* ===== forced landscape: Muse app rotate aagala-naalum game landscape dhaan =====
+   Portrait-la stage-a 90deg suththi, width/height swap panni kaamikrom.
+   Phone-a side-la pudicha game straight-a full landscape-la theriyum.
+   Local width = 100dvh, local height = 100dvw; adhaan keela units swap. */
+@media (orientation:portrait) and (max-width:1024px){
+  .stage{inset:auto;left:50%;top:50%;
+    width:100vh;height:100vw;width:100dvh;height:100dvw;
+    transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}
+  .hud-top-left{top:8px;left:8px;max-width:52dvh}
+  .hud-top-right{top:8px;right:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #settingsPanel{right:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .pill{padding:5px 11px;font-size:12.5px;min-height:34px}
+  .tv-controls{top:8px}
+  .tv-controls button{padding:5px 11px;min-height:34px;font-size:12.5px}
+  #tvOpen{max-width:34dvh}
+  .cam-hint{display:none}
+  .bubble{font-size:12.5px;padding:7px 12px;max-width:min(260px,72dvh)}
+  .game-panel{top:52px;width:min(330px,88dvh);max-height:calc(100dvw - 66px);padding:13px 16px}
+  .action-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px;right:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));bottom:10px}
+  .action-bar button{padding:6px 10px;font-size:12.5px;min-height:34px;white-space:nowrap}
+  .joystick{width:92px;height:92px;left:12px;bottom:12px}
+  .joy-knob{width:40px;height:40px}
+  #interactBtn{max-width:36dvh;padding:11px 18px;font-size:14px;min-height:46px;bottom:14px}
+  .mini-hud{top:52px;padding:7px 13px;font-size:13px;max-width:92dvh}
+  #cakeHud{top:auto;bottom:72px}
+      .oonjal-controls{width:min(240px,60dvh);bottom:10px}
+  .oonjal-controls button{padding:10px;min-height:46px;font-size:14px}
+  #splash{padding:12px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 14px 16px}
+  .overlay{padding:16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 16px 16px}
+  .splash-card{padding:14px 22px;width:min(580px,94dvh)}
+  .splash-card h1{font-size:30px}
+  .splash-card .wish{font-size:19px;margin:3px 0 2px}
+  .splash-card p{font-size:13px;margin:4px 0 10px;line-height:1.45}
+  #playBtn{padding:11px 38px;font-size:16px;min-height:48px}
+  .modal{max-height:94dvw;padding:14px 18px}
+  .preview{height:min(46dvw,420px)}
+  .letter-card{max-height:94dvw;padding:18px 22px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <!-- autoplay illa: Play pannadhuku apram dhaan TV video start aagum,
+       illana game load aaguradhukulla video mattum oodi phone freeze aagum -->
+  <video id="cinemaVideo" muted playsinline webkit-playsinline preload="none"></video>
+  <div id="worldLoading">3D Birthday Island load aagudhu...<br><span style="font-size:15px;font-family:Nunito,sans-serif">konjam wait pannu</span></div>
+  <div class="bubble" id="bubble">Hi hi!</div>
+  <div class="bubble" id="bubble2">Hi!</div>
+  <span class="nametag3d" id="tag1" data-name="1">Chameli</span>
+  <span class="nametag3d" id="tag2" data-name="2">Donsia</span>
+  <div id="flash"></div>
+
+  <!-- HUD: hearts + quests -->
+  <div class="hud-top-left" aria-live="polite">
+    <span class="pill"><span class="heart">&#10084;</span> <span id="heartScore">0</span></span>
+    <button class="pill" id="questToggle" aria-label="Quests paaru"><span class="star">&#9733;</span> Quests <span id="questScore">0 / 5</span></button>
+  </div>
+  <div class="hud-top-right">
+    <button class="pill" id="settingsBtn" aria-label="Settings">Settings</button>
+  </div>
+
+  <!-- Happy Birthday TV controls -->
+  <div class="tv-controls" aria-label="Happy Birthday TV controls">
+    <button id="tvPrev" aria-label="Munnaadi video">&#9664;</button>
+    <button id="tvOpen" aria-label="Happy Birthday TV — video TV-laye play aagum"><span id="tvNow">Happy Birthday TV</span></button>
+    <button id="tvNext" aria-label="Adutha video">&#9654;</button>
+  </div>
+  <div class="cam-hint">Drag = camera &middot; Tap = anga po &middot; Joystick = nadandhu po</div>
+
+  <!-- quests panel -->
+  <section class="game-panel" id="questPanel" aria-label="Happy Birthday Quests">
+    <h2>Happy Birthday Quests</h2>
+    <p class="sub">Ellame indha island ullaye dhaan — suthi nadandhu kandupidi!</p>
+    <div class="quest" data-quest="letter"><span class="dot"></span> Cake road pakkathula iruka pink mailbox-la birthday letter padi</div>
+    <div class="quest" data-quest="memory"><span class="dot"></span> Entrance pakkam, side paths, island suthi iruka photo frames paaru — illa Happy Birthday TV sofa-la ukkandhu video paaru</div>
+    <div class="quest" data-quest="catch"><span class="dot"></span> Heart fountain-la Catch Hearts start panni 10 hearts pudi</div>
+    <div class="quest" data-quest="cake"><span class="dot"></span> Pink cake road vazhiya cake corner-ku poitu cake-a oru tap pannu — candles oodhi, cake cut aagum</div>
+    <div class="quest" data-quest="oonjal"><span class="dot"></span> Oonjal-la rendu perum school uniform-la aadu</div>
+    <div class="celebrate" id="celebrate">Ellame mudichiteenga! Neenga rendu perum dhaan indha island-oda queens. Happy Birthday forever!</div>
+  </section>
+
+  <!-- settings panel -->
+  <section class="game-panel" id="settingsPanel" aria-label="Settings">
+    <h2>Settings</h2>
+    <p class="sub">Peru maathina name-tag, letter, wish ellame maaridum.</p>
+    <label>Chameli peru (nee play pannuva)
+      <input id="name1" type="text" value="Chameli" maxlength="18" autocomplete="off">
+    </label>
+    <label>Donsia peru (follow pannuva)
+      <input id="name2" type="text" value="Donsia" maxlength="18" autocomplete="off">
+    </label>
+    <p class="sub" style="margin-top:14px">Joystick / WASD — nadandhu po<br>
+    Screen drag — camera suthum<br>
+    Island-la tap — anga nadandhu povanga<br>
+    Photo, TV sofa, oonjal, seesaw, cake corner, mailbox, heart fountain — pakkathula pona button varum.<br>
+    Cake-kum oonjal-kum plaza-la irundhu thani thani road iruku — signboard paathu po!</p>
+  </section>
+
+  <!-- mini-game HUDs -->
+  <div class="mini-hud" id="catchHud">
+    <span id="catchStat">Hearts: 0 / 10 &nbsp; Time: 20s</span>
+  </div>
+  <div class="mini-hud" id="cakeHud">
+    <span id="cakeStat">Oru tap — candles oodhi cake cut aagum!</span>
+    <button id="cutCake">Oodhi cake cut pannu</button>
+    <button class="ghost" id="relightCake">Candles meendum</button>
+  </div>
+  <div id="oonjalHud" aria-label="Oonjal">
+    <div class="oonjal-controls">
+      <button id="swExit" aria-label="Oonjal-la irundhu erangu">Erangu</button>
+    </div>
+  </div>
+
+  <!-- action bar -->
+  <div class="action-bar" aria-label="Actions">
+    <button id="danceBtn">Dance</button>
+    <button class="lav" id="hugBtn">Hug</button>
+    <button class="teal" id="poseBtn">Photo pose</button>
+    <button class="sunny" id="surpriseBtn">Surprise!</button>
+    <button class="dark" id="letterBtn">Letter</button>
+    <button class="dark" id="catchStart">Hearts pudi</button>
+    <button class="cake" id="birthdayCakeBtn">Cake cut pannu</button>
+  </div>
+
+  <button id="interactBtn" aria-label="Interact"></button>
+
+  <div class="joystick" id="joystick" role="application" aria-label="Joystick — drag panni character-a move pannu">
+    <span class="joy-knob" id="joyKnob"></span>
+    <span class="joy-label">Move pannu</span>
+  </div>
+
+  <!-- start splash -->
+  <div id="splash">
+    <div class="splash-card">
+      <h1><span class="pink">Happy Birthday</span> <span class="lav">World</span> Game</h1>
+      <div class="wish">Happy Birthday, <span data-name="1">Chameli</span>! 28 December</div>
+      <p><span data-name="1">Chameli</span>-a nee play pannuva, <span data-name="2">Donsia</span> pakkathulaye follow pannuva.
+      Entrance arch keezha vaa — neelamaana memory path-la rendu side-layum periya photos, island suthiyum pics, Happy Birthday TV sofa-la ukkandhu videos, oonjal-ku thani road, seesaw, ooram-la decorated cake corner-ku pink road, letter ellame ullaye dhaan! Phone-a side-la pudichu vilayadu — game landscape-laye varum!</p>
+      <button id="playBtn">Play pannu</button>
+    </div>
+  </div>
+
+  <!-- photo / video viewer (in-game) -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Memory</h2>
+      <p class="sub" id="modalSub"></p>
+      <div class="preview" id="preview"></div>
+      <label>Caption (venum-na maathikalaam)
+        <input type="text" id="captionInput" maxlength="60" placeholder="Indha memory pathi oru line...">
+      </label>
+      <input type="file" id="fileInput" accept="image/*,video/*" hidden>
+      <div class="row">
+        <button class="btn ghost" id="prevBtn">&#8249; Munnaadi</button>
+        <button class="btn ghost" id="nextBtn">Adutha &#8250;</button>
+        <button class="btn lav" id="closeModal">Close</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="uploadBtn" style="flex:1">Indha frame-la vera photo / video maathu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- birthday letter (in-game) -->
+  <div class="overlay" id="letterOverlay" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+    <div class="letter-card">
+      <h2 id="letterTitle">Birthday Letter</h2>
+      <p>En dear <b data-name="1">Chameli</b>,</p>
+      <p>Happy Birthday! 28 December — un naal. Indha 3D island unakkaga dhaan ready panninen: namma photos ellame suthi, videos TV-la, oonjal, cake, balloons ellame unakkaga.</p>
+      <p>Ne en life-la vandhadhula irundhu ovvoru naalum konjam extra special. Indha varusham unakku sirippu, success, nalla health ellame varanum. Enna aanaalum, eppo venaalum, naan un pakkathula dhaan irupen. Promise.</p>
+      <p>Indha world-la suthi vaa, memories paaru, TV-la videos paaru, oonjal aadu, cake cut panni wish pannu. Idhu un birthday place.</p>
+      <p class="sign">Happy Birthday once again!<br>Love you forever,<span class="signature" data-name="2">Donsia</span></p>
+      <div class="row" style="display:flex;margin-top:16px">
+        <button class="btn" id="closeLetter" style="flex:1">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/three.js"></script>
+<script src="assets/data-01.js"></script>
+<script src="assets/data-02.js"></script>
+<script src="assets/data-03.js"></script>
+<script src="assets/data-04.js"></script>
+<script src="assets/data-05.js"></script>
+<script src="assets/data-06.js"></script>
+<script src="assets/data-07.js"></script>
+<script src="assets/data-08.js"></script>
+<script src="assets/data-09.js"></script>
+<script src="assets/data-10.js"></script>
+<script src="assets/data-11.js"></script>
+<script src="assets/data-12.js"></script>
+<script src="assets/data-13.js"></script>
+<script src="assets/data-14.js"></script>
+<script src="assets/data-15.js"></script>
+<script src="assets/data-16.js"></script>
+<script src="assets/data-17.js"></script>
+<script src="assets/data-18.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+/* portrait-la stage 90deg rotate aagum (forced landscape) — touch coordinates-um maathanum */
+function forcedLandscape(){ return window.matchMedia("(orientation: portrait) and (max-width: 1024px)").matches; }
+
+/* ---------- state ---------- */
+var hearts=0, questsDone={};
+function addHearts(n){ hearts+=n; $("#heartScore").textContent=hearts; }
+function completeQuest(id){
+  if(questsDone[id]) return; questsDone[id]=true;
+  var el=document.querySelector('[data-quest="'+id+'"]');
+  if(el){ el.classList.add("done"); el.querySelector(".dot").innerHTML="&#10003;"; }
+  var count=Object.keys(questsDone).length;
+  $("#questScore").textContent=count+" / 5";
+  if(count===5){ $("#celebrate").classList.add("show"); $("#questPanel").classList.add("show"); confetti(120); say("Ellame mudinjiduchu! Happy Birthday forever!"); }
+}
+
+/* ---------- names ---------- */
+function syncNames(){
+  var n1=$("#name1").value.trim()||"Chameli";
+  var n2=$("#name2").value.trim()||"Donsia";
+  $$('[data-name="1"]').forEach(function(e){e.textContent=n1});
+  $$('[data-name="2"]').forEach(function(e){e.textContent=n2});
+}
+$("#name1").addEventListener("input",syncNames);
+$("#name2").addEventListener("input",syncNames);
+
+/* ---------- 3D Happy Birthday World ----------
+   Real 3D island: nee Character 1-a control pannuva (joystick / WASD /
+   tap-to-walk, drag panna camera suthum), Character 2 follow pannuva.
+   Photos island suthi memory frames, videos ellame separate TV-la. */
+var memoryData=[
+ {src:window.__D[1], title:"Swing Time", caption:"Swing time", featured:true},
+ {src:window.__D[2], poster:window.__D[3], type:"video", title:"Dance Video", caption:"Dance video"},
+ {src:window.__D[4], title:"Heart Pose", caption:"Heart pose"},
+ {src:window.__D[5], title:"School Days", caption:"School days"},
+ {src:window.__D[6], title:"Night Function", caption:"Night function"},
+ {src:window.__D[7], title:"Heart Hands", caption:"Heart hands"},
+ {src:window.__D[8], title:"Sky Day", caption:"Sky day"},
+ {src:window.__D[9], title:"Memory Collage", caption:"Memory collage"},
+ {src:window.__D[10], title:"Funny Filter", caption:"Funny filter"},
+ {src:window.__D[11], title:"Saree Selfie", caption:"Saree selfie"},
+ {src:window.__D[12], title:"White Look", caption:"White look"},
+ {src:window.__D[13], title:"Spider Happy Birthday", caption:"Spider happy birthday"},
+ {src:window.__D[14], title:"Road Walk", caption:"Road walk"},
+ {src:window.__D[15], title:"Sirippu Moment", caption:"Sirippu moment"},
+ {src:window.__D[16], title:"Chinna Vayasu", caption:"Chinna vayasu"},
+ {src:window.__D[17], title:"Cute Selfie", caption:"Cute selfie"},
+ {src:window.__D[18], title:"Saree Look", caption:"Saree look"},
+ {src:window.__D[19], title:"Traditional Look", caption:"Traditional look"},
+ {src:window.__D[20], title:"Playful Pose", caption:"Playful pose"}
+];
+/* Pudhu WhatsApp memories: 21 photos + 10 videos (chronological).
+   Same video marupadiyum vandhadhu remove panniyaachu — 17=14, 32/34=30,
+   35=31 — so TV-la ovvoru video-vum vera vera dhaan varum. */
+var ASSET_DATA={"01": window.__D[21], "02": window.__D[22], "03": window.__D[23], "04": window.__D[24], "05": window.__D[25], "06": window.__D[26], "07": window.__D[27], "08": window.__D[28], "09": window.__D[29], "09p": window.__D[30], "10": window.__D[31], "11": window.__D[32], "11p": window.__D[33], "12": window.__D[34], "13": window.__D[35], "14": window.__D[36], "14p": window.__D[37], "15": window.__D[38], "16": window.__D[39], "18": window.__D[40], "19": window.__D[41], "20": window.__D[42], "20p": window.__D[43], "21": window.__D[44], "22": window.__D[45], "23": window.__D[46], "23p": window.__D[47], "24": window.__D[48], "24p": window.__D[49], "25": window.__D[50], "26": window.__D[51], "27": window.__D[52], "27p": window.__D[53], "28": window.__D[54], "29": window.__D[55], "30": window.__D[56], "30p": window.__D[57], "31": window.__D[58], "31p": window.__D[59], "33": window.__D[60], "33p": window.__D[61]};
+(function(){
+  var kinds="PPPPPPPPVPVPPVPPVPPVPPVVPPVPPVVVVVV".split("");
+  var dupVideo={"17":1,"32":1,"34":1,"35":1};
+  var pn=0, vn=0;
+  kinds.forEach(function(k,i){
+    var n=("0"+(i+1)).slice(-2);
+    if(k==="P"){ pn++; memoryData.push({src:ASSET_DATA[n],
+      title:"Pudhu Memory "+pn, caption:"Pudhu memory "+pn}); }
+    else if(!dupVideo[n]) { vn++; memoryData.push({src:ASSET_DATA[n], poster:ASSET_DATA[n+"p"], type:"video",
+      title:"Pudhu Video "+vn, caption:"Pudhu video "+vn}); }
+  });
+  memoryData.push({src:window.__D[62],title:"Donsia",caption:"Grey gown look"});
+})();
+
+var stage=$("#stage"), bubble=$("#bubble"), bubble2=$("#bubble2"), sayTimer=null, say2Timer=null;
+function say(text){
+  bubble.textContent=text; bubble.classList.add("show");
+  clearTimeout(sayTimer);
+  sayTimer=setTimeout(function(){ bubble.classList.remove("show"); },4200);
+}
+function say2(text){ /* Donsia pesuva */
+  bubble2.textContent=text; bubble2.classList.add("show");
+  clearTimeout(say2Timer);
+  say2Timer=setTimeout(function(){ bubble2.classList.remove("show"); },4600);
+}
+var joyVec={x:0,y:0}, keysDown={};
+var walkTarget=null;
+var hug={phase:null,spot:null,until:0,started:0};
+var playerPos={x:.6,z:30.0}, followerPos={x:-1.3,z:30.4};
+var CAKE_POS={x:-17,z:-9}; /* cake thaniya ooram-la, decorated cake corner-la dhaan */
+var playerFace=Math.PI, followerFace=Math.PI; /* camera pakkam — real faces theriyum */
+function moveTo(xPct,yPct,msg){
+  /* pazhaya %-spots-a world coordinates-a maathu */
+  walkTarget={x:(xPct-50)/50*20, z:(yPct-58)/42*20};
+  if(msg) say(msg);
+}
+function burst(n){ if(window.__burst3D) window.__burst3D(n); }
+function act(cls,msg,heartsN,dur){
+  if(cls==="hugging"){ if(window.__startHug) window.__startHug(); return; }
+  say(msg); burst(7); addHearts(heartsN);
+  if(window.__act3D) window.__act3D(cls,dur||2600);
+}
+function confetti(n){
+  var colors=["#ff5d8f","#8b6fe8","#12b5a5","#ffd60a","#ff8fab","#6ec6ff"];
+  for(var i=0;i<n;i++){
+    var c=document.createElement("span"); c.className="confetti";
+    c.style.left=(Math.random()*100)+"%";
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(2.2+Math.random()*1.8)+"s";
+    c.style.animationDelay=(Math.random()*.5)+"s";
+    if(Math.random()>.5)c.style.borderRadius="50%";
+    stage.appendChild(c);
+    (function(el){setTimeout(function(){el.remove()},4600)})(c);
+  }
+}
+
+/* joystick */
+var joystick=$("#joystick"), joyKnob=$("#joyKnob"), joyPointer=null;
+function joyMove(ev){
+  var r=joystick.getBoundingClientRect();
+  var dx=ev.clientX-(r.left+r.width/2), dy=ev.clientY-(r.top+r.height/2);
+  var max=r.width/2-8, d=Math.hypot(dx,dy);
+  if(d>max){ dx*=max/d; dy*=max/d; }
+  if(forcedLandscape()){ var lx=dy; dy=-dx; dx=lx; }
+  joyVec.x=dx/max; joyVec.y=dy/max;
+  joyKnob.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
+}
+function joyEnd(){ joyPointer=null; joyVec.x=0; joyVec.y=0;
+  joyKnob.style.transform="translate(-50%,-50%)"; }
+joystick.addEventListener("pointerdown",function(ev){
+  ev.preventDefault(); ev.stopPropagation(); joyPointer=ev.pointerId;
+  try{ joystick.setPointerCapture(ev.pointerId); }catch(e){}
+  joyMove(ev); if(window.__userActed) window.__userActed();
+});
+joystick.addEventListener("pointermove",function(ev){ if(ev.pointerId===joyPointer) joyMove(ev); });
+joystick.addEventListener("pointerup",joyEnd);
+joystick.addEventListener("pointercancel",joyEnd);
+/* pazhaya phone browser-la PointerEvent illana touch vachum joystick work aaganum */
+if(!window.PointerEvent){
+  joystick.addEventListener("touchstart",function(ev){
+    ev.preventDefault(); joyPointer=ev.changedTouches[0].identifier;
+    joyMove(ev.changedTouches[0]); if(window.__userActed) window.__userActed();
+  },{passive:false});
+  joystick.addEventListener("touchmove",function(ev){
+    ev.preventDefault();
+    for(var i=0;i<ev.changedTouches.length;i++)
+      if(ev.changedTouches[i].identifier===joyPointer) joyMove(ev.changedTouches[i]);
+  },{passive:false});
+  joystick.addEventListener("touchend",joyEnd);
+  joystick.addEventListener("touchcancel",joyEnd);
+}
+
+/* keyboard: arrows / WASD */
+var keyMap={arrowleft:"left",a:"left",arrowright:"right",d:"right",arrowup:"up",w:"up",arrowdown:"down",s:"down"};
+document.addEventListener("keydown",function(ev){
+  var dir=keyMap[(ev.key||"").toLowerCase()];
+  if(!dir) return;
+  var t=ev.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")) return;
+  if($("#overlay").classList.contains("open")) return;
+  if(window.__oonjalPlaying) return;
+  keysDown[dir]=true; ev.preventDefault();
+  if(window.__userActed) window.__userActed();
+});
+document.addEventListener("keyup",function(ev){
+  var dir=keyMap[(ev.key||"").toLowerCase()];
+  if(dir) keysDown[dir]=false;
+});
+var lines1=["Nee dhaan en favourite person!","Joystick vachi enna island suthi kooptu po!","Un kooda irundha dhaan jolly!","TV-la namma videos paakalaama?"];
+var lines2=["Happy Birthday! Nee dhaan en world!","Naan un pinnadiye varen!","Indha island nammadhu mattum dhaan!","Oonjal aadalaama?"];
+$("#danceBtn").addEventListener("click",function(){ act("dancing","Dance time! Paatu podu!",2,3400); });
+$("#hugBtn").addEventListener("click",function(){ if(window.__startHug) window.__startHug(); });
+$("#poseBtn").addEventListener("click",function(){ act("posing","Cheese! Indha pose memory frame-ku!",2,2200); });
+$("#surpriseBtn").addEventListener("click",function(){
+  confetti(80); burst(12); addHearts(5);
+  say(["Surprise! Neenga dhaan best pair!","Island full-a love dhaan!","Innaiku unga naal!"][Math.floor(Math.random()*3)]);
+});
+
+$("#birthdayCakeBtn").addEventListener("click",function(){
+  if(window.__cakePhase&&window.__cakePhase!=="idle"){ say("Cake ready aagudhu, paaru!"); return; }
+  if(Math.hypot(playerPos.x-CAKE_POS.x,playerPos.z-CAKE_POS.z)<7.5){
+    if(window.__cakeSequence) window.__cakeSequence();
+    return;
+  }
+  say("Pink cake road vazhiya cake corner-ku polaam vaa!");
+  /* plaza-la irundhu cake road vazhiyave cake corner-ku po */
+  walkTarget={x:-4.6,z:1.7,arrive:{radius:2.4,action:function(){
+    walkTarget={x:-8.2,z:1.35,arrive:{radius:2.2,action:function(){
+      walkTarget={x:-12.6,z:-4.2,arrive:{radius:2.4,action:function(){
+        walkTarget={x:CAKE_POS.x,z:CAKE_POS.z,arrive:{radius:6.4,action:function(){
+          if(window.__cakeSequence) window.__cakeSequence();
+        }}};
+      }}};
+    }}};
+  }}};
+});
+
+
+/* ================= THREE.js world ================= */
+(function(){
+if(!window.THREE){ $("#worldLoading").textContent="3D load aagala — page refresh pannunga"; return; }
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var renderer;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true});
+}catch(e){ $("#worldLoading").textContent="Indha device-la 3D open aagala"; return; }
+/* phone-la pixelRatio 2 + periya shadows = game freeze, video mattum oodum.
+   Chinna screen-la light-a vecha game smooth-a run aagum. */
+var smallScreen=Math.min(window.innerWidth,window.innerHeight)<560;
+renderer.setPixelRatio(Math.min(smallScreen?1.5:2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.domElement.id="world3d";
+renderer.domElement.setAttribute("aria-label","3D Happy Birthday Island — drag panna camera suthum, tap panna anga nadandhu povanga");
+stage.insertBefore(renderer.domElement,stage.firstChild);
+
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8fd4f7);
+scene.fog=new THREE.Fog(0xa8dcf5,70,190);
+var camera=new THREE.PerspectiveCamera(52,1,.1,400);
+
+var hemi=new THREE.HemisphereLight(0xcfeaff,0x6fae5e,.95); scene.add(hemi);
+var sun=new THREE.DirectionalLight(0xfff2d8,2.5);
+sun.position.set(34,46,22); sun.castShadow=true;
+sun.shadow.mapSize.set(smallScreen?1024:2048,smallScreen?1024:2048);
+sun.shadow.camera.left=-42; sun.shadow.camera.right=42;
+sun.shadow.camera.top=42; sun.shadow.camera.bottom=-42;
+sun.shadow.camera.far=130; sun.shadow.bias=-0.0006;
+scene.add(sun);
+var fill=new THREE.DirectionalLight(0xbfe0ff,.5); fill.position.set(-30,20,-25); scene.add(fill);
+
+function mat(c,rough,extra){ var m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:rough==null?.75:rough,metalness:0},extra||{})); return m; }
+function mesh(geo,material,x,y,z,parent){
+  var m=new THREE.Mesh(geo,material); m.position.set(x||0,y||0,z||0);
+  m.castShadow=true; m.receiveShadow=true; (parent||scene).add(m); return m;
+}
+/* island circle illa — neelamaana irregular park maari shape (superellipse) */
+function islandD(x,z){
+  return Math.pow(Math.pow(Math.abs(x)/29,3.4)+Math.pow(Math.abs((z+1)/34),3.4),1/3.4);
+}
+function islandPoint(a,scale){
+  var c=Math.cos(a), sn=Math.sin(a), e=2/3.4;
+  return {x:29*scale*Math.sign(c)*Math.pow(Math.abs(c),e),
+          z:-1+34*scale*Math.sign(sn)*Math.pow(Math.abs(sn),e)};
+}
+function terrainH(x,z){
+  var d=islandD(x,z);
+  return 1.02-Math.pow(Math.min(d,1.25),2)*1.05+
+    Math.sin(x*.16)*Math.cos(z*.14)*.06*(d>.25?1:.3);
+}
+var colliders=[], interactables=[];
+function addCollider(x,z,r){ colliders.push({x:x,z:z,r:r}); }
+function addInteract(x,z,radius,label,action,obj){
+  var it={x:x,z:z,radius:radius,label:label,action:action};
+  interactables.push(it);
+  if(obj) obj.traverse(function(o){ o.userData.interact=it; });
+  return it;
+}
+function tube(a,b,r,material,parent){
+  var dir=new THREE.Vector3().subVectors(b,a), len=dir.length();
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),material);
+  m.position.copy(a).addScaledVector(dir,.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  m.castShadow=true; (parent||scene).add(m); return m;
+}
+var V3=function(x,y,z){return new THREE.Vector3(x,y,z)};
+
+/* sky dome + sun ball + clouds */
+(function(){
+  var c=document.createElement("canvas"); c.width=4; c.height=256;
+  var g=c.getContext("2d"), gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,"#3d9be0"); gr.addColorStop(.55,"#8fd4f7"); gr.addColorStop(1,"#e8f7ff");
+  g.fillStyle=gr; g.fillRect(0,0,4,256);
+  var tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(220,24,16),
+    new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,fog:false}));
+  scene.add(dome);
+  var sunBall=new THREE.Mesh(new THREE.SphereGeometry(7,20,16),
+    new THREE.MeshBasicMaterial({color:0xffdf6b,fog:false}));
+  sunBall.position.set(95,78,-120); scene.add(sunBall);
+  var halo=new THREE.Mesh(new THREE.SphereGeometry(11,20,16),
+    new THREE.MeshBasicMaterial({color:0xffeeb0,transparent:true,opacity:.35,fog:false}));
+  halo.position.copy(sunBall.position); scene.add(halo);
+})();
+var clouds=[];
+(function(){
+  var cm=mat(0xffffff,1,{flatShading:true});
+  for(var i=0;i<9;i++){
+    var cl=new THREE.Group();
+    var n=4+Math.floor(Math.random()*3);
+    for(var j=0;j<n;j++){
+      var s=mesh(new THREE.SphereGeometry(2.2+Math.random()*2.4,10,8),cm,
+        j*2.6-n*1.2,Math.random()*.8,Math.random()*1.6-.8,cl);
+      s.scale.y=.55; s.castShadow=false;
+    }
+    var a=Math.random()*Math.PI*2, r=55+Math.random()*70;
+    cl.position.set(Math.cos(a)*r,26+Math.random()*16,Math.sin(a)*r);
+    scene.add(cl); clouds.push(cl);
+  }
+})();
+
+/* ocean */
+var ocean=(function(){
+  var geo=new THREE.CircleGeometry(210,64);
+  var m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    color:0x1b9bc4,roughness:.28,metalness:.05,transparent:true,opacity:.94}));
+  m.rotation.x=-Math.PI/2; m.position.y=-.62; m.receiveShadow=true; scene.add(m);
+  return m;
+})();
+var foamRings=[];
+for(var fi=0;fi<3;fi++){
+  var fpts=[];
+  for(var fj=0;fj<72;fj++){
+    var fp=islandPoint(fj/72*Math.PI*2,1.015+fi*.02);
+    fpts.push(V3(fp.x,-.48+fi*.02,fp.z));
+  }
+  var foam=new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fpts,true),140,.17,6,true),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false}));
+  foam.scale.y=.35; scene.add(foam); foamRings.push(foam);
+}
+/* distant mini islands */
+[[-95,-70,16],[105,-45,12],[-80,75,10],[90,80,14]].forEach(function(p){
+  var isl=mesh(new THREE.ConeGeometry(p[2],p[2]*.42,24),mat(0x5dbb72,.9),p[0],-.4,p[1]);
+  isl.castShadow=false;
+  mesh(new THREE.CylinderGeometry(.5,.7,7,8),mat(0x8a5a33,.9),p[0],p[2]*.42+2.6,p[1]);
+  var top=mesh(new THREE.SphereGeometry(4.4,12,10),mat(0x2f9e5f,.9),p[0],p[2]*.42+7,p[1]);
+  top.scale.y=.75;
+});
+
+/* island terrain with vertex colours */
+(function(){
+  var geo=new THREE.PlaneGeometry(100,116,120,130);
+  geo.rotateX(-Math.PI/2);
+  var pos=geo.attributes.position, colors=[];
+  var grass=new THREE.Color(0x58c96e), grass2=new THREE.Color(0x3da95c),
+      sand=new THREE.Color(0xf0d99a), wet=new THREE.Color(0xd9bd7e), tmp=new THREE.Color();
+  for(var i=0;i<pos.count;i++){
+    var x=pos.getX(i), z=pos.getZ(i), d=islandD(x,z);
+    var y=d>1.14?-3.2:terrainH(x,z)-(d>1?(d-1)*10:0);
+    pos.setY(i,y);
+    var n=.5+.5*Math.sin(x*1.7+z*2.3)*Math.cos(x*.6-z*1.1);
+    tmp.copy(grass).lerp(grass2,n*.65);
+    if(d>.84) tmp.lerp(sand,Math.min(1,(d-.84)/.13));
+    if(d>.97) tmp.lerp(wet,Math.min(1,(d-.97)/.05));
+    colors.push(tmp.r,tmp.g,tmp.b);
+  }
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  var ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));
+  ground.receiveShadow=true; ground.name="ground"; scene.add(ground);
+  window.__groundMesh=ground;
+})();
+
+/* thani thani roads: pink road -> cake corner, teal road -> oonjal */
+var CAKE_ROAD=[[-3.4,1.8],[-6.2,1.5],[-8.2,1.35],[-10.6,-.6],[-12.6,-4.2],[-13.8,-6.8]];
+var OONJAL_ROAD=[[3.4,1.0],[6.0,-.2],[8.2,-1.0],[10.8,-2.0],[13.4,-3.2]];
+function distToSeg(px,pz,ax,az,bx,bz){
+  var dx=bx-ax, dz=bz-az, len2=dx*dx+dz*dz||1;
+  var t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/len2));
+  return Math.hypot(px-(ax+dx*t),pz-(az+dz*t));
+}
+function nearRoad(x,z,pad){
+  var roads=[CAKE_ROAD,OONJAL_ROAD];
+  for(var r=0;r<roads.length;r++)
+    for(var i=0;i<roads[r].length-1;i++)
+      if(distToSeg(x,z,roads[r][i][0],roads[r][i][1],roads[r][i+1][0],roads[r][i+1][1])<pad) return true;
+  return Math.hypot(x-CAKE_POS.x,z-CAKE_POS.z)<6.2;
+}
+
+/* plaza + stepping-stone paths + thani roads */
+(function(){
+  var plaza=mesh(new THREE.CircleGeometry(5.4,40),mat(0xf6e7c1,.9),0,terrainH(0,2)+.04,2);
+  plaza.rotation.x=-Math.PI/2; plaza.castShadow=false;
+  var ring=mesh(new THREE.RingGeometry(4.9,5.4,40),mat(0xff8fab,.8),0,terrainH(0,2)+.06,2);
+  ring.rotation.x=-Math.PI/2; ring.castShadow=false;
+  var heartShape=new THREE.Shape();
+  heartShape.moveTo(0,.9);
+  heartShape.bezierCurveTo(1.15,1.9,2.1,.75,0,-1.15);
+  heartShape.bezierCurveTo(-2.1,.75,-1.15,1.9,0,.9);
+  var heart=mesh(new THREE.ShapeGeometry(heartShape),mat(0xff5d8f,.7),0,terrainH(0,2)+.07,2);
+  heart.rotation.x=-Math.PI/2; heart.scale.setScalar(.95); heart.castShadow=false;
+  function path(pts){
+    var curve=new THREE.CatmullRomCurve3(pts.map(function(p){return V3(p[0],0,p[1])}));
+    var steps=Math.max(16,Math.round(curve.getLength()/1.35));
+    for(var i=0;i<=steps;i++){
+      var p=curve.getPoint(i/steps);
+      var s=mesh(new THREE.CylinderGeometry(.62,.7,.14,9),mat(i%2?0xe9dcc0:0xdcc9a3,.95),
+        p.x,terrainH(p.x,p.z)+.05,p.z);
+      s.rotation.y=i*.7; s.castShadow=false;
+    }
+  }
+  path([[0,31],[0,24],[0,16],[0,8],[0,3]]);              /* neela entrance walk -> plaza */
+  path([[0,1],[0,-6],[0,-12.5]]);                        /* plaza -> TV */
+  path([[-5.9,24.5],[-5.9,12],[-5.9,0],[-5.9,-12]]);    /* left photo side path */
+  path([[5.9,24.5],[5.9,12],[5.9,0],[5.9,-14]]);        /* right photo side path */
+
+  /* proper wide road: white border + colour pavement + centre dots + edge lights */
+  function road(pts,width,mainCol,dashCol,edgeCols){
+    var curve=new THREE.CatmullRomCurve3(pts.map(function(p){return V3(p[0],0,p[1])}));
+    function ribbon(w,yOff,col){
+      var segs=Math.max(24,Math.round(curve.getLength()/1.1));
+      var posArr=[], idx=[];
+      for(var i=0;i<=segs;i++){
+        var t=i/segs, p=curve.getPoint(t), tan=curve.getTangent(t);
+        var nx=-tan.z, nz=tan.x, nl=Math.hypot(nx,nz)||1; nx/=nl; nz/=nl;
+        var lx=p.x+nx*w/2, lz=p.z+nz*w/2, rx=p.x-nx*w/2, rz=p.z-nz*w/2;
+        posArr.push(lx,terrainH(lx,lz)+yOff,lz, rx,terrainH(rx,rz)+yOff,rz);
+        if(i<segs){ var a=i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
+      }
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.Float32BufferAttribute(posArr,3));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      var m=new THREE.Mesh(geo,mat(col,.95));
+      m.receiveShadow=true; m.castShadow=false; scene.add(m); return m;
+    }
+    ribbon(width+.6,.055,0xffffff);          /* white border */
+    ribbon(width,.09,mainCol);               /* colour pavement */
+    var len=curve.getLength(), dashM=mat(dashCol,.7);
+    for(var d=1.2;d<len-.6;d+=2.3){          /* centre dots */
+      var p=curve.getPoint(d/len);
+      var dot=mesh(new THREE.CylinderGeometry(.26,.26,.07,14),dashM,p.x,terrainH(p.x,p.z)+.13,p.z);
+      dot.castShadow=false;
+    }
+    var side=1;
+    for(var e=1.6;e<len-.4;e+=2.9){          /* edge flower-lights, rendu side-um */
+      var t2=e/len, pp=curve.getPoint(t2), tn=curve.getTangent(t2);
+      var ex=-tn.z, ez=tn.x, el=Math.hypot(ex,ez)||1;
+      [-1,1].forEach(function(sd,k){
+        var lx2=pp.x+ex/el*(width/2+.45)*sd, lz2=pp.z+ez/el*(width/2+.45)*sd;
+        var col=edgeCols[(side+k)%edgeCols.length];
+        var bulb=mesh(new THREE.SphereGeometry(.17,10,8),
+          new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.55,roughness:.5}),
+          lx2,terrainH(lx2,lz2)+.3,lz2);
+        bulb.castShadow=false;
+        mesh(new THREE.CylinderGeometry(.035,.045,.3,6),mat(0x2f9e5f,.9),
+          lx2,terrainH(lx2,lz2)+.13,lz2).castShadow=false;
+      });
+      side++;
+    }
+  }
+  road(CAKE_ROAD,3.1,0xf9c5d5,0xff5d8f,[0xff5d8f,0xffd60a,0xffffff,0xff8fab]);
+  road(OONJAL_ROAD,3.1,0xbfe8df,0x12b5a5,[0x12b5a5,0xffd60a,0xffffff,0x6ec6ff]);
+
+  /* signboards plaza-la: enga pona enna varum-nu clear-a theriyum */
+  function signpost(x,z,text,arrowLeft,colCss,colHex){
+    var g=new THREE.Group(); g.position.set(x,terrainH(x,z),z); scene.add(g);
+    mesh(new THREE.CylinderGeometry(.09,.12,2.5,8),mat(0x8a5a33,.85),0,1.25,0,g);
+    mesh(new THREE.SphereGeometry(.17,10,8),mat(0xffd60a,.45),0,2.62,0,g);
+    mesh(new THREE.BoxGeometry(2.35,.72,.1),mat(colHex,.65),0,2.05,0,g);
+    var c=document.createElement("canvas"); c.width=640; c.height=196;
+    var g2=c.getContext("2d");
+    g2.fillStyle="#fff7fa"; g2.fillRect(0,0,640,196);
+    g2.strokeStyle=colCss; g2.lineWidth=16; g2.strokeRect(8,8,624,180);
+    g2.fillStyle=colCss; g2.font="900 84px 'Baloo 2', Nunito, sans-serif";
+    g2.textAlign="center"; g2.textBaseline="middle";
+    g2.fillText((arrowLeft?"← ":"")+text+(arrowLeft?"":" →"),320,102);
+    var tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4;
+    var board=mesh(new THREE.PlaneGeometry(2.3,.7),
+      new THREE.MeshStandardMaterial({map:tex,roughness:.7}),0,2.05,.06,g);
+    board.castShadow=false;
+    var back=mesh(new THREE.PlaneGeometry(2.3,.7),
+      new THREE.MeshStandardMaterial({map:tex,roughness:.7}),0,2.05,-.06,g);
+    back.rotation.y=Math.PI; back.castShadow=false;
+    addCollider(x,z,.4);
+  }
+  signpost(-4.5,3.9,"Cake",true,"#c2436e",0xff8fab);
+  signpost(4.6,3.1,"Oonjal",false,"#0b7a6e",0x12b5a5);
+})();
+
+/* trees, bushes, rocks, flowers, grass */
+function tree(x,z,s,palm){
+  var g=new THREE.Group(); g.position.set(x,terrainH(x,z),z); g.scale.setScalar(s||1);
+  scene.add(g);
+  if(palm){
+    var trunk=mesh(new THREE.CylinderGeometry(.22,.34,4.6,8),mat(0xa9744a,.9),0,2.3,0,g);
+    trunk.rotation.z=.14;
+    for(var i=0;i<7;i++){
+      var leaf=mesh(new THREE.ConeGeometry(.5,3.6,6),mat(0x2fae62,.85),0,4.8,0,g);
+      leaf.rotation.z=1.15; leaf.rotation.y=i/7*Math.PI*2;
+      leaf.position.x=Math.cos(i/7*Math.PI*2)*1.15;
+      leaf.position.z=-Math.sin(i/7*Math.PI*2)*1.15;
+      leaf.scale.z=.28;
+    }
+    mesh(new THREE.SphereGeometry(.34,10,8),mat(0x8a5a33,.9),.3,4.45,.2,g);
+  }else{
+    mesh(new THREE.CylinderGeometry(.3,.45,2.6,9),mat(0x8a5a33,.9),0,1.3,0,g);
+    var greens=[0x2f9e5f,0x3cb56d,0x57c96b];
+    [[0,3.9,0,1.9],[-1.15,3.1,.3,1.25],[1.15,3.15,-.25,1.3],[.2,3.2,1.05,1.1]].forEach(function(p,i){
+      mesh(new THREE.SphereGeometry(p[3],14,11),mat(greens[i%3],.9,{flatShading:true}),p[0],p[1],p[2],g);
+    });
+    for(var j=0;j<7;j++){
+      var a=Math.random()*6.28;
+      mesh(new THREE.SphereGeometry(.17,8,7),mat(j%2?0xff5d8f:0xffd60a,.6),
+        Math.cos(a)*1.7,3.3+Math.random()*1.3,Math.sin(a)*1.7,g);
+    }
+  }
+  addCollider(x,z,.85*(s||1));
+  return g;
+}
+tree(-13,17,1.15); tree(13.5,18,1); tree(-23,6,1.2,true); tree(23,9,1.1,true);
+tree(-14,-16,1.05); tree(14,-15,1.15); tree(22,-11,1,true); tree(-23,-12,1.1);
+tree(11,24,.95,true); tree(-11,24,1); tree(19,20,.9); tree(-19,19,.95,true);
+(function(){
+  var bushM=mat(0x35a854,.9,{flatShading:true});
+  for(var i=0;i<30;i++){
+    var x=(Math.random()*2-1)*26, z=-1+(Math.random()*2-1)*31;
+    if(islandD(x,z)>.9) continue;
+    if(Math.abs(x)<9.5&&z>-17&&z<27) continue; /* entrance + photo paths clear */
+    if(nearRoad(x,z,2.6)) continue;            /* cake / oonjal road + cake corner clear */
+    var b=mesh(new THREE.SphereGeometry(.55+Math.random()*.6,10,8),bushM,x,terrainH(x,z)+.35,z);
+    b.scale.y=.72;
+  }
+  for(var j=0;j<14;j++){
+    var rp=islandPoint(Math.random()*6.28,.94+Math.random()*.05), x2=rp.x, z2=rp.z;
+    var rock=mesh(new THREE.DodecahedronGeometry(.4+Math.random()*.55,0),mat(0x9aa7b5,.95,{flatShading:true}),
+      x2,terrainH(x2,z2)+.2,z2);
+    rock.rotation.set(Math.random()*3,Math.random()*3,0);
+  }
+  /* flowers + grass tufts (instanced) */
+  var flowerGeo=new THREE.SphereGeometry(.14,8,7);
+  var flowerCols=[0xff5d8f,0xffd60a,0xc3aef5,0xffffff,0xff8fab];
+  flowerCols.forEach(function(col,ci){
+    var inst=new THREE.InstancedMesh(flowerGeo,mat(col,.6),55);
+    var d=new THREE.Object3D();
+    for(var k=0;k<55;k++){
+      var xx=(Math.random()*2-1)*26, zz=-1+(Math.random()*2-1)*31;
+      if(islandD(xx,zz)>.9){ xx*=.6; zz=-1+(zz+1)*.6; }
+      d.position.set(xx,terrainH(xx,zz)+(nearRoad(xx,zz,1.9)?-1:.22),zz); d.updateMatrix();
+      inst.setMatrixAt(k,d.matrix);
+    }
+    scene.add(inst);
+  });
+  var grassInst=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,.62,6),mat(0x2f9e5f,.9),420);
+  var dd=new THREE.Object3D();
+  for(var k2=0;k2<420;k2++){
+    var x3=(Math.random()*2-1)*27, z3=-1+(Math.random()*2-1)*32;
+    if(islandD(x3,z3)>.92){ x3*=.55; z3=-1+(z3+1)*.55; }
+    dd.position.set(x3,terrainH(x3,z3)+(nearRoad(x3,z3,1.9)?-1:.26),z3);
+    dd.rotation.set((Math.random()-.5)*.35,Math.random()*3,(Math.random()-.5)*.35);
+    dd.scale.setScalar(.8+Math.random()*.9); dd.updateMatrix();
+    grassInst.setMatrixAt(k2,dd.matrix);
+  }
+  scene.add(grassInst);
+})();
+
+/* string-light poles around plaza */
+(function(){
+  var poleM=mat(0x6b4a2b,.85), bulbM=new THREE.MeshStandardMaterial({color:0xffd60a,emissive:0xffb703,emissiveIntensity:1.6,roughness:.4});
+  var tops=[];
+  [[-5.2,-3],[5.2,-3],[5.2,7],[-5.2,7]].forEach(function(p){
+    var y=terrainH(p[0],p[1]);
+    mesh(new THREE.CylinderGeometry(.09,.12,4.4,8),poleM,p[0],y+2.2,p[1]);
+    mesh(new THREE.SphereGeometry(.2,10,8),bulbM,p[0],y+4.5,p[1]);
+    tops.push(V3(p[0],y+4.4,p[1])); addCollider(p[0],p[1],.35);
+  });
+  for(var i=0;i<4;i++){
+    var a=tops[i], b=tops[(i+1)%4];
+    for(var j=1;j<9;j++){
+      var t=j/9, p=a.clone().lerp(b,t); p.y-=Math.sin(t*Math.PI)*.65;
+      mesh(new THREE.SphereGeometry(.13,8,7),bulbM,p.x,p.y,p.z);
+    }
+  }
+})();
+
+
+/* ---------- cake corner: thaniya ooram-la, suthi full decoration ----------
+   Veedu illa — indha ooram cake-kaga mattum dhaan. Pink road inga dhaan varum. */
+var balloons=[];
+(function(){
+  var cx=CAKE_POS.x, cz=CAKE_POS.z;
+  var g=new THREE.Group();
+  g.position.set(cx,terrainH(cx,cz),cz); g.rotation.y=.9; /* local +z = road / plaza pakkam */
+  scene.add(g);
+  var cols=[0xff5d8f,0xffd60a,0x8b6fe8,0x12b5a5,0xff8fab,0x6ec6ff];
+  function worldOf(lx,lz){ return [cx+lx*.622+lz*.783, cz-lx*.783+lz*.622]; }
+  function collideLocal(lx,lz,r){ var w=worldOf(lx,lz); addCollider(w[0],w[1],r); }
+
+  /* party platform: pink-white wedges, suthi ring */
+  var skirt=mesh(new THREE.CylinderGeometry(5.55,5.95,.55,40),mat(0xf0d99a,.95),0,-.16,0,g);
+  skirt.castShadow=false;
+  var plat=mesh(new THREE.CylinderGeometry(5.3,5.55,.36,40),mat(0xffe3ee,.9),0,.02,0,g);
+  plat.castShadow=false;
+  for(var wi=0;wi<16;wi++){
+    var wedge=mesh(new THREE.CylinderGeometry(4.95,4.95,.08,6,1,false,wi*Math.PI/8,Math.PI/8),
+      mat(wi%2?0xffffff:0xffc2d6,.85),0,.22,0,g);
+    wedge.castShadow=false;
+  }
+  var ring=mesh(new THREE.TorusGeometry(5.02,.1,10,48),mat(0xff5d8f,.6),0,.25,0,g);
+  ring.rotation.x=Math.PI/2; ring.castShadow=false;
+  /* flower ring around platform (entrance gap vittu) */
+  for(var fi=0;fi<22;fi++){
+    var fa=fi/22*Math.PI*2;
+    if(Math.abs(Math.atan2(Math.sin(fa),Math.cos(fa)))<.42) continue; /* road entrance */
+    var fx=Math.sin(fa)*5.15, fz=Math.cos(fa)*5.15;
+    mesh(new THREE.SphereGeometry(.19,10,8),mat(cols[fi%cols.length],.55),fx,.38,fz,g).castShadow=false;
+    mesh(new THREE.CylinderGeometry(.04,.05,.3,6),mat(0x2f9e5f,.9),fx,.2,fz,g).castShadow=false;
+  }
+
+  /* backdrop: rendu pole + periya Happy Birthday banner + balloon garland.
+     Road-la irundhu paatha cake banner munnadi clear-a theriyum. */
+  [-2.85,2.85].forEach(function(x){
+    mesh(new THREE.CylinderGeometry(.17,.22,6.3,12),mat(0xff8fab,.6),x,3.15,-3.95,g);
+    mesh(new THREE.CylinderGeometry(.34,.4,.45,12),mat(0xffffff,.65),x,.22,-3.95,g);
+    mesh(new THREE.SphereGeometry(.3,14,11),mat(0xffd60a,.4),x,6.5,-3.95,g);
+    collideLocal(x,-3.95,.45);
+  });
+  var bc=document.createElement("canvas"); bc.width=1536; bc.height=320;
+  var bg=bc.getContext("2d");
+  bg.fillStyle="#ff5d8f"; bg.fillRect(0,0,1536,320);
+  bg.fillStyle="#ff8fab"; bg.fillRect(0,0,1536,42); bg.fillRect(0,278,1536,42);
+  bg.fillStyle="#ffffff"; bg.font="900 118px 'Baloo 2', Nunito, sans-serif";
+  bg.textAlign="center"; bg.textBaseline="middle";
+  bg.fillText("Happy Birthday Chameli!",768,166);
+  [86,1450].forEach(function(x){
+    bg.fillStyle="#ffd60a"; bg.beginPath(); bg.arc(x,160,52,0,7); bg.fill();
+    bg.fillStyle="#ff5d8f"; bg.font="900 66px Nunito, sans-serif"; bg.fillText("★",x,166);
+  });
+  var btex=new THREE.CanvasTexture(bc); btex.colorSpace=THREE.SRGBColorSpace; btex.anisotropy=4;
+  mesh(new THREE.BoxGeometry(6.15,1.42,.14),mat(0xc2436e,.65),0,5.62,-4.02,g);
+  var banner=mesh(new THREE.PlaneGeometry(6.0,1.3),
+    new THREE.MeshStandardMaterial({map:btex,roughness:.8}),0,5.62,-3.94,g);
+  banner.castShadow=false;
+  for(var bi=0;bi<=12;bi++){ /* balloon garland over banner */
+    var bt=bi/12, bx=-2.85+bt*5.7, by=6.42+Math.sin(bt*Math.PI)*.72;
+    var bb=mesh(new THREE.SphereGeometry(.34,14,11),mat(cols[bi%cols.length],.35),bx,by,-3.8,g);
+    bb.scale.y=1.15;
+  }
+  for(var ti=0;ti<11;ti++){ /* bunting under banner */
+    var tri=new THREE.Shape(); tri.moveTo(-.34,0); tri.lineTo(.34,0); tri.lineTo(0,-.62); tri.closePath();
+    var flag=mesh(new THREE.ShapeGeometry(tri),
+      new THREE.MeshStandardMaterial({color:cols[ti%cols.length],side:THREE.DoubleSide,roughness:.8}),
+      -2.6+ti*.52,4.82-Math.sin(ti/10*Math.PI)*.3,-3.85,g);
+    flag.castShadow=false;
+  }
+
+  /* string-light poles suthi + bulbs (entrance mela-yum oru string) */
+  var poleM=mat(0x6b4a2b,.85);
+  var bulbM=new THREE.MeshStandardMaterial({color:0xffd60a,emissive:0xffb703,emissiveIntensity:1.6,roughness:.4});
+  var tops=[];
+  [[-4.7,1.7],[4.7,1.7],[4.7,-2.3],[-4.7,-2.3]].forEach(function(p){
+    mesh(new THREE.CylinderGeometry(.09,.13,4.4,8),poleM,p[0],2.2,p[1],g);
+    mesh(new THREE.SphereGeometry(.2,10,8),bulbM,p[0],4.52,p[1],g);
+    tops.push(V3(p[0],4.42,p[1])); collideLocal(p[0],p[1],.35);
+  });
+  [[0,1],[1,2],[3,0]].forEach(function(pair){
+    var a=tops[pair[0]], b=tops[pair[1]];
+    for(var j=1;j<10;j++){
+      var t=j/10, p=a.clone().lerp(b,t); p.y-=Math.sin(t*Math.PI)*.6;
+      mesh(new THREE.SphereGeometry(.13,8,7),bulbM,p.x,p.y,p.z,g).castShadow=false;
+    }
+  });
+
+  /* balloon clusters + gift boxes + heart sticks entrance-la */
+  function cluster(lx,lz,n){
+    var cg=new THREE.Group(); cg.position.set(lx,.2,lz); g.add(cg);
+    mesh(new THREE.CylinderGeometry(.3,.42,.6,10),mat(0xff8fab,.7),0,.3,0,cg);
+    for(var i=0;i<n;i++){
+      var a=i/n*Math.PI*2, bx=Math.cos(a)*.55, bz=Math.sin(a)*.55, by=3.0+(i%3)*.55;
+      var b=mesh(new THREE.SphereGeometry(.52,18,14),mat(cols[i%cols.length],.32),bx,by,bz,cg);
+      b.scale.y=1.18;
+      tube(V3(0,.6,0),V3(bx,by-.72,bz),.014,mat(0xffffff,.8),cg);
+    }
+    balloons.push({g:cg,base:0,phase:Math.random()*6});
+    collideLocal(lx,lz,.7);
+  }
+  cluster(-4.35,3.5,6); cluster(4.35,3.5,6); cluster(-4.5,-3.4,5); cluster(4.5,-3.4,5);
+  [[2.95,2.7,0x8b6fe8],[-3.15,2.5,0x12b5a5],[3.7,-1.1,0xffd60a],[-3.8,-.9,0xff5d8f]].forEach(function(p){
+    var gg=new THREE.Group(); gg.position.set(p[0],.24,p[1]); gg.rotation.y=Math.random(); g.add(gg);
+    mesh(new THREE.BoxGeometry(.95,.78,.95),mat(p[2],.7),0,.39,0,gg);
+    mesh(new THREE.BoxGeometry(1.05,.22,1.05),mat(0xffffff,.7),0,.88,0,gg);
+    mesh(new THREE.BoxGeometry(.2,.82,1.0),mat(0xff5d8f,.6),0,.41,0,gg);
+    mesh(new THREE.BoxGeometry(1.0,.82,.2),mat(0xff5d8f,.6),0,.41,0,gg);
+    collideLocal(p[0],p[1],.8);
+  });
+  [-3.1,3.1].forEach(function(x){
+    mesh(new THREE.CylinderGeometry(.06,.08,1.7,8),poleM,x,.95,4.65,g);
+    var hs=new THREE.Shape(); hs.moveTo(0,.5);
+    hs.bezierCurveTo(.65,1.05,1.15,.4,0,-.65); hs.bezierCurveTo(-1.15,.4,-.65,1.05,0,.5);
+    mesh(new THREE.ExtrudeGeometry(hs,{depth:.14,bevelEnabled:false}),
+      new THREE.MeshStandardMaterial({color:0xff5d8f,roughness:.45,emissive:0xff5d8f,emissiveIntensity:.25}),
+      x,2.05,4.58,g);
+    collideLocal(x,4.65,.35);
+  });
+
+  /* "Cake Corner" sign — road end-la, vandha udane theriyum */
+  var sg=new THREE.Group(); sg.position.set(3.55,.1,5.35); sg.rotation.y=.25; g.add(sg);
+  [-.85,.85].forEach(function(x){
+    mesh(new THREE.CylinderGeometry(.07,.09,1.9,8),poleM,x,.95,0,sg);
+  });
+  mesh(new THREE.BoxGeometry(2.5,.85,.1),mat(0xff8fab,.65),0,1.95,0,sg);
+  var sc=document.createElement("canvas"); sc.width=768; sc.height=256;
+  var sctx=sc.getContext("2d");
+  sctx.fillStyle="#fff7fa"; sctx.fillRect(0,0,768,256);
+  sctx.strokeStyle="#c2436e"; sctx.lineWidth=18; sctx.strokeRect(9,9,750,238);
+  sctx.fillStyle="#c2436e"; sctx.font="900 92px 'Baloo 2', Nunito, sans-serif";
+  sctx.textAlign="center"; sctx.textBaseline="middle";
+  sctx.fillText("Cake Corner",384,132);
+  var stex=new THREE.CanvasTexture(sc); stex.colorSpace=THREE.SRGBColorSpace; stex.anisotropy=4;
+  var sboard=mesh(new THREE.PlaneGeometry(2.45,.82),
+    new THREE.MeshStandardMaterial({map:stex,roughness:.7}),0,1.95,.06,sg);
+  sboard.castShadow=false;
+  collideLocal(3.55,5.35,.5);
+
+  /* warm light cake mela — dhooram-la irundhe cake theriyum */
+  var glow=new THREE.PointLight(0xffe2b0,42,22,1.6);
+  glow.position.set(0,6.6,3.2); g.add(glow);
+})();
+
+
+/* ---------- TV corner: ella videos-um inga dhaan ---------- */
+var tvVideo=$("#cinemaVideo");
+var tvPlaylist=memoryData.map(function(m,i){return {m:m,i:i}}).filter(function(o){return o.m.type==="video"});
+var tvIndex=0, tvLabelEl=$("#tvNow");
+/* Play press pannura varaikum TV start aagaadhu — game dhaan mudhal-la run aaganum */
+var tvShouldPlay=false, tvUserStarted=false, tvErrorSkips=0, tvStarted=false;
+function tvKick(){
+  if(!tvShouldPlay||!tvStarted) return;
+  tvVideo.muted=true; tvVideo.playsInline=true;
+  var pr=tvVideo.play();
+  if(pr&&pr.catch) pr.catch(function(){ /* gesture vandhadhum marupadiyum try aagum */ });
+}
+window.__tvKick=function(){ if(tvStarted){ tvUserStarted=true; tvKick(); } };
+window.__tvPause=function(){ tvShouldPlay=false; tvVideo.pause(); };
+window.__tvResume=function(){ if(!tvStarted) return; tvShouldPlay=true; tvUserStarted=true; tvKick(); };
+/* Play button press panna idhu dhaan TV-ya mudhal thadavai start pannum */
+window.__tvStart=function(){
+  if(tvStarted) return;
+  tvUserStarted=true;
+  tvPlay(0);
+};
+function tvPlay(idx,announce){
+  tvIndex=(idx+tvPlaylist.length)%tvPlaylist.length;
+  var item=tvPlaylist[tvIndex];
+  tvStarted=true;
+  tvShouldPlay=true;
+  if(tvVideo.getAttribute("src")!==item.m.src){
+    tvVideo.src=item.m.src;
+    if(item.m.poster) tvVideo.poster=item.m.poster;
+    tvVideo.load();
+  }else{
+    try{ tvVideo.currentTime=0; }catch(e){}
+  }
+  tvVideo.muted=true; tvVideo.loop=false; tvVideo.playsInline=true;
+  tvKick();
+  if(tvLabelEl) tvLabelEl.textContent="TV: "+item.m.title+" ("+(tvIndex+1)+"/"+tvPlaylist.length+")";
+  if(announce) say("TV-la "+item.m.title+" play aagudhu!");
+  return item;
+}
+tvVideo.addEventListener("ended",function(){ tvErrorSkips=0; tvPlay(tvIndex+1); });
+tvVideo.addEventListener("canplay",function(){ tvErrorSkips=0; tvKick(); });
+tvVideo.addEventListener("error",function(){
+  if(tvErrorSkips<tvPlaylist.length){ tvErrorSkips++; setTimeout(function(){ tvPlay(tvIndex+1); },600); }
+},true);
+/* Play-ku apram, edhaavadhu tap-la TV resume aagum (Play-ku munnaadi illa) */
+document.addEventListener("pointerdown",function(){ if(tvStarted){ tvUserStarted=true; tvKick(); } },true);
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) tvKick(); });
+/* watchdog: TV ninnu poana marupadiyum play pannum, error-na adutha video */
+setInterval(function(){
+  if(!tvStarted||!tvShouldPlay||document.hidden) return;
+  if(tvVideo.error&&tvErrorSkips<tvPlaylist.length){
+    tvErrorSkips++; tvPlay(tvIndex+1); return;
+  }
+  if(tvVideo.ended){ tvPlay(tvIndex+1); return; }
+  if(tvVideo.paused&&tvUserStarted) tvKick();
+},3000);
+var tvGroup=new THREE.Group();
+(function(){
+  var tx=0,tz=-19.5;
+  tvGroup.position.set(tx,terrainH(tx,tz),tz); scene.add(tvGroup);
+  /* rug */
+  var rug=mesh(new THREE.CircleGeometry(5.6,36),mat(0xffd6e4,.95),0,.06,3.4,tvGroup);
+  rug.rotation.x=-Math.PI/2; rug.castShadow=false; rug.scale.y=.78;
+  var rug2=mesh(new THREE.RingGeometry(4.7,5.6,36),mat(0xff8fab,.95),0,.08,3.4,tvGroup);
+  rug2.rotation.x=-Math.PI/2; rug2.castShadow=false; rug2.scale.y=.78;
+  /* TV stand */
+  mesh(new THREE.BoxGeometry(8.4,1.15,1.5),mat(0x7a4a2e,.8),0,.62,0,tvGroup);
+  mesh(new THREE.BoxGeometry(8.7,.22,1.75),mat(0x96603c,.75),0,1.28,0,tvGroup);
+  [-2.7,0,2.7].forEach(function(x){
+    mesh(new THREE.BoxGeometry(2.3,.8,.08),mat(0x8a5a38,.8),x,.62,.78,tvGroup);
+    mesh(new THREE.SphereGeometry(.09,8,8),mat(0xffd60a,.35),x,.62,.86,tvGroup);
+  });
+  /* TV body + screen */
+  mesh(new THREE.BoxGeometry(7.9,4.7,.32),mat(0x141b30,.35),0,4.05,-.1,tvGroup);
+  var ledM=new THREE.MeshStandardMaterial({color:0xff5d8f,emissive:0xff5d8f,emissiveIntensity:1.8});
+  mesh(new THREE.BoxGeometry(8.05,.14,.14),ledM,0,6.48,.02,tvGroup);
+  mesh(new THREE.BoxGeometry(3.4,.34,.3),mat(0x25304d,.5),0,1.62,.55,tvGroup); /* soundbar */
+  /* TV brand logo — screen keezha */
+  mesh(new THREE.BoxGeometry(2.5,.52,.08),mat(0x141b30,.4),0,1.58,.62,tvGroup);
+  var bc=document.createElement("canvas"); bc.width=512; bc.height=128;
+  var bg2=bc.getContext("2d");
+  bg2.fillStyle="#eef1f8"; bg2.font="800 88px 'Baloo 2', Nunito, sans-serif";
+  bg2.textAlign="center"; bg2.textBaseline="middle";
+  bg2.fillText("Baaji",240,68);
+  bg2.fillStyle="#ff5d8f"; bg2.beginPath(); bg2.arc(368,88,12,0,7); bg2.fill();
+  var btex=new THREE.CanvasTexture(bc); btex.colorSpace=THREE.SRGBColorSpace; btex.anisotropy=4;
+  var brand=mesh(new THREE.PlaneGeometry(2.5,.52),
+    new THREE.MeshBasicMaterial({map:btex,transparent:true}),0,1.58,.72,tvGroup);
+  brand.castShadow=false;
+  mesh(new THREE.BoxGeometry(1.1,.5,.7),mat(0x25304d,.6),0,1.75,-.05,tvGroup); /* neck */
+  /* screen backdrop canvas */
+  var c=document.createElement("canvas"); c.width=1024; c.height=600;
+  var g2=c.getContext("2d");
+  var gr=g2.createLinearGradient(0,0,1024,600);
+  gr.addColorStop(0,"#2b1450"); gr.addColorStop(.55,"#571c4d"); gr.addColorStop(1,"#14264d");
+  g2.fillStyle=gr; g2.fillRect(0,0,1024,600);
+  g2.fillStyle="rgba(255,143,171,.9)"; g2.font="900 74px Nunito, sans-serif"; g2.textAlign="center";
+  g2.fillText("HAPPY BIRTHDAY TV",512,120);
+  g2.fillStyle="rgba(255,255,255,.85)"; g2.font="700 40px Nunito, sans-serif";
+  g2.fillText("namma videos",512,540);
+  for(var i=0;i<40;i++){ g2.fillStyle="rgba(255,214,10,"+(.35+Math.random()*.6)+")";
+    g2.beginPath(); g2.arc(Math.random()*1024,Math.random()*600,3+Math.random()*4,0,7); g2.fill(); }
+  var bgTex=new THREE.CanvasTexture(c); bgTex.colorSpace=THREE.SRGBColorSpace;
+  var screen=mesh(new THREE.PlaneGeometry(7.5,4.35),
+    new THREE.MeshBasicMaterial({map:bgTex}),0,4.05,.08,tvGroup);
+  screen.castShadow=false;
+  /* video plane (portrait) */
+  var vtex=new THREE.VideoTexture(tvVideo);
+  vtex.colorSpace=THREE.SRGBColorSpace;
+  vtex.generateMipmaps=false; vtex.minFilter=THREE.LinearFilter;
+  var vplane=mesh(new THREE.PlaneGeometry(2.42,4.3),
+    new THREE.MeshBasicMaterial({map:vtex}),0,4.05,.12,tvGroup);
+  vplane.castShadow=false;
+  /* marquee bulbs */
+  var bulbM=new THREE.MeshStandardMaterial({color:0xffd60a,emissive:0xffb703,emissiveIntensity:1.7,roughness:.4});
+  for(var b=0;b<9;b++) mesh(new THREE.SphereGeometry(.16,10,8),bulbM,-3.8+b*.95,6.85,0,tvGroup);
+  /* sofa facing TV */
+  var sofa=new THREE.Group(); sofa.position.set(0,0,7.6); tvGroup.add(sofa);
+  var sofaM=mat(0x8b6fe8,.95), cushM=mat(0xa58bf0,.95);
+  mesh(new THREE.BoxGeometry(6.4,1.15,2.3),sofaM,0,.75,0,sofa);
+  mesh(new THREE.BoxGeometry(6.4,1.9,.75),sofaM,0,1.75,1.05,sofa);
+  [-3.35,3.35].forEach(function(x){
+    mesh(new THREE.BoxGeometry(.85,1.5,2.5),sofaM,x,1.25,0,sofa);
+  });
+  [-1.55,1.55].forEach(function(x,i){
+    var cu=mesh(new THREE.BoxGeometry(2.85,.5,2.05),cushM,x,1.45,-.05,sofa);
+    var pillow=mesh(new THREE.BoxGeometry(1.05,1.05,.34),mat(i?0xffd60a:0xff8fab,.95),x*1.35,2.05,.62,sofa);
+    pillow.rotation.z=i?.22:-.22; pillow.rotation.x=-.18;
+  });
+  /* coffee table + popcorn */
+  mesh(new THREE.CylinderGeometry(1.5,1.5,.18,20),mat(0xffffff,.6),0,.78,4.6,tvGroup);
+  mesh(new THREE.CylinderGeometry(.16,.3,.72,10),mat(0x96603c,.8),0,.38,4.6,tvGroup);
+  mesh(new THREE.CylinderGeometry(.42,.3,.55,12),mat(0xff5d8f,.7),-.5,1.12,4.6,tvGroup);
+  for(var p=0;p<8;p++) mesh(new THREE.SphereGeometry(.15,8,7),mat(0xfff3d6,.9),
+    -.5+(Math.random()-.5)*.55,1.45,4.6+(Math.random()-.5)*.55,tvGroup);
+  /* floor lamps */
+  [-5.4,5.4].forEach(function(x){
+    mesh(new THREE.CylinderGeometry(.09,.13,3.6,8),mat(0x25304d,.6),x,1.8,2.2,tvGroup);
+    var shade=mesh(new THREE.ConeGeometry(.72,.95,14,1,true),
+      new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffc94d,emissiveIntensity:.85,side:THREE.DoubleSide}),
+      x,3.85,2.2,tvGroup);
+  });
+  addCollider(tx,tz,4.4);
+  addCollider(tx,tz+7.6,3.4);
+  addInteract(tx,tz+4.6,5.2,"Happy Birthday TV paaru",function(){
+    /* TV tap panna fullscreen varadhu — video TV-laye play aagum */
+    tvKick();
+    say("TV-laye paaru — "+tvPlaylist[tvIndex].m.title+" play aagudhu!");
+    burst(4); completeQuest("memory");
+  },tvGroup);
+  /* sofa-la ukkaralaam: sofa tap panna / pakkathula pona button varum.
+     Interact point sofa-ku pinnadi (south) — anga irundhu ukkaara povanga. */
+  window.__sofaSeatY=terrainH(tx,tz)+.86;
+  window.__sofaZ=tz+7.6;
+  addInteract(tx,tz+11.1,4.4,"Sofa-la ukkandhu TV paaru",function(){
+    if(window.__startSofa) window.__startSofa();
+  },sofa);
+})();
+/* inga tvPlay(0) panna koodadhu: page open aana udane video ooda aarambicha
+   game freeze aana maari theriyum. Play press panna __tvStart start pannum. */
+if(tvLabelEl) tvLabelEl.textContent="Happy Birthday TV";
+$("#tvPrev").addEventListener("click",function(){ tvPlay(tvIndex-1,true); });
+$("#tvNext").addEventListener("click",function(){ tvPlay(tvIndex+1,true); });
+$("#tvOpen").addEventListener("click",function(){
+  if(!tvStarted){ window.__tvStart(); }
+  else tvKick();
+  say("TV-laye play aagudhu — "+tvPlaylist[tvIndex].m.title);
+});
+
+/* ---------- oonjal (swing set) ---------- */
+var swingPivots=[];
+(function(){
+  var g=new THREE.Group(); var sx=16.5,sz=-4;
+  g.position.set(sx,terrainH(sx,sz),sz); g.rotation.y=-.5; scene.add(g);
+  var blue=mat(0x2b6cb0,.45), pinkM=mat(0xff5d8f,.45), chainM=mat(0x8a97ad,.4);
+  [[-3.6,blue],[3.6,pinkM]].forEach(function(side){
+    tube(V3(side[0],4.6,0),V3(side[0]-.4,0,-1.7),.13,side[1],g);
+    tube(V3(side[0],4.6,0),V3(side[0]-.4,0,1.7),.13,side[1],g);
+    tube(V3(side[0]-.4,1.5,-1.15),V3(side[0]-.4,1.5,1.15),.07,side[1],g);
+  });
+  tube(V3(-4,4.65,0),V3(4,4.65,0),.15,mat(0xd63a4e,.45),g);
+  [-1.75,1.75].forEach(function(x,i){
+    var pivot=new THREE.Group(); pivot.position.set(x,4.6,0); g.add(pivot);
+    tube(V3(-.55,0,0),V3(-.55,-2.9,0),.035,chainM,pivot);
+    tube(V3(.55,0,0),V3(.55,-2.9,0),.035,chainM,pivot);
+    var seat=mesh(new THREE.BoxGeometry(1.5,.16,.62),mat(0xd63a4e,.6),0,-3,0,pivot);
+    swingPivots.push({pivot:pivot,phase:i*Math.PI,seat:seat});
+  });
+  var mat1=mesh(new THREE.CircleGeometry(4.6,28),mat(0xf2d492,.95),0,.05,0,g);
+  mat1.rotation.x=-Math.PI/2; mat1.castShadow=false; mat1.scale.y=.62;
+  addCollider(sx,sz,3.2);
+  addInteract(sx,sz,7.0,"Oonjal aadalaam",function(){
+    if(window.__startOonjal) window.__startOonjal();
+  },g);
+})();
+
+/* ---------- seesaw (oonjal pakkathula) ---------- */
+var seesawPivot=null, seesawSeats=[];
+(function(){
+  var g=new THREE.Group(); var sx=17,sz=4;
+  g.position.set(sx,terrainH(sx,sz),sz); g.rotation.y=.45; scene.add(g);
+  var mat1=mesh(new THREE.CircleGeometry(3.7,28),mat(0xf2d492,.95),0,.05,0,g);
+  mat1.rotation.x=-Math.PI/2; mat1.castShadow=false; mat1.scale.y=.58;
+  /* fulcrum: A-frame legs + axle + base */
+  var legM=mat(0x2b6cb0,.45);
+  tube(V3(0,1.18,-.62),V3(-.85,0,-.95),.11,legM,g);
+  tube(V3(0,1.18,-.62),V3(.85,0,-.95),.11,legM,g);
+  tube(V3(0,1.18,.62),V3(-.85,0,.95),.11,legM,g);
+  tube(V3(0,1.18,.62),V3(.85,0,.95),.11,legM,g);
+  tube(V3(0,1.22,-.85),V3(0,1.22,.85),.13,mat(0xd63a4e,.4),g);
+  mesh(new THREE.BoxGeometry(2.1,.18,2.2),mat(0x8a5a33,.85),0,.09,0,g);
+  mesh(new THREE.SphereGeometry(.24,12,10),mat(0xffd60a,.4),0,1.22,-.92,g);
+  mesh(new THREE.SphereGeometry(.24,12,10),mat(0xffd60a,.4),0,1.22,.92,g);
+  /* plank pivot: up-down aadum */
+  seesawPivot=new THREE.Group(); seesawPivot.position.set(0,1.32,0); g.add(seesawPivot);
+  mesh(new THREE.BoxGeometry(5.5,.22,.88),mat(0xff5d8f,.55),0,0,0,seesawPivot);
+  mesh(new THREE.BoxGeometry(5.5,.07,.34),mat(0xffd60a,.55),0,.14,0,seesawPivot);
+  [-2.05,2.05].forEach(function(x,i){
+    var seat=mesh(new THREE.BoxGeometry(1.05,.18,1.0),
+      mat(i?0x8b6fe8:0x12b5a5,.6),x,.2,0,seesawPivot);
+    seesawSeats.push(seat);
+    /* handle bar — seat munnaadi, center pakkam */
+    var hx=x+(i?-0.78:0.78);
+    tube(V3(hx,.1,-.34),V3(hx,.78,-.34),.05,mat(0x8a97ad,.4),seesawPivot);
+    tube(V3(hx,.1,.34),V3(hx,.78,.34),.05,mat(0x8a97ad,.4),seesawPivot);
+    tube(V3(hx,.78,-.42),V3(hx,.78,.42),.06,mat(0xd63a4e,.45),seesawPivot);
+    mesh(new THREE.SphereGeometry(.17,10,8),mat(0xffd60a,.45),
+      x+(i?0.62:-0.62),.18,0,seesawPivot);
+  });
+  addCollider(sx,sz,.95);
+  addCollider(15.15,4.89,.9); addCollider(18.85,3.11,.9);
+  addInteract(sx,sz,5.6,"Seesaw aadalaam",function(){
+    if(window.__startSeesaw) window.__startSeesaw();
+  },g);
+})();
+
+/* ---------- photo memory frames around island ---------- */
+var texLoader=new THREE.TextureLoader();
+function photoFrame(stationIdx,x,z,faceAngle,scale,gold){
+  var m=memoryData[stationIdx];
+  var g=new THREE.Group();
+  g.position.set(x,terrainH(x,z),z); g.rotation.y=faceAngle; g.scale.setScalar(scale||1);
+  scene.add(g);
+  var frameM=mat(gold?0xffb703:0xffffff,.5);
+  mesh(new THREE.BoxGeometry(2.35,2.95,.16),frameM,0,2.05,0,g);
+  var tex=texLoader.load(m.src,function(t){ t.colorSpace=THREE.SRGBColorSpace; });
+  tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+  var photo=mesh(new THREE.PlaneGeometry(2.05,2.62),
+    new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:gold?.85:.55,roughness:.85}),
+    0,2.05,.1,g);
+  photo.castShadow=false;
+  mesh(new THREE.CylinderGeometry(.09,.12,1.15,8),mat(0x8a5a33,.85),-.8,.55,-.12,g);
+  mesh(new THREE.CylinderGeometry(.09,.12,1.15,8),mat(0x8a5a33,.85),.8,.55,-.12,g);
+  var pin=mesh(new THREE.SphereGeometry(.19,12,10),mat(gold?0xffd60a:0xff5d8f,.4),0,3.62,.05,g);
+  if(gold){ /* swing pic nalla theriyanum — munnaadi warm light */
+    var glow=new THREE.PointLight(0xffe2b0,26,15,1.7);
+    glow.position.set(0,2.3,1.9); g.add(glow);
+  }
+  if(gold){
+    for(var i=0;i<5;i++){
+      var a=-.9+i*.45;
+      mesh(new THREE.SphereGeometry(.13,10,8),
+        new THREE.MeshStandardMaterial({color:0xffd60a,emissive:0xffb703,emissiveIntensity:1.4}),
+        Math.sin(a)*1.35,3.75+Math.cos(a)*.35,.1,g);
+    }
+  }
+  addCollider(x,z,1.05*(scale||1));
+  addInteract(x,z,4.4,m.title+" paaru",function(){
+    if(window.__openStation) window.__openStation(stationIdx);
+  },g);
+  return g;
+}
+(function(){
+  /* Ovvoru frame-layum vera vera pic dhaan: same-look photos (B&W hearts,
+     orange filter, white solo, school) pakkathu pakkathula varama spread
+     panni order vechirukom. Ella 39 photo-kum thani thani spot — oru
+     spot-la rendu frame overlap aagadhu, oru pic-um repeat aagadhu. */
+  var order=["memory-01","new-22","new-03","memory-07","new-05","memory-03",
+    "new-13","memory-09","new-01","memory-04","memory-13","new-10",
+    "memory-16","new-06","memory-12","new-15",
+    "memory-11","new-25","memory-05","new-19","memory-18","new-07",
+    "memory-10","new-12","memory-08","new-16","memory-02","new-02",
+    "memory-15","memory-14","new-28","new-04","new-21","donsia",
+    "new-08","memory-06","new-29","new-26","new-18"];
+  var bySrc={};
+  memoryData.forEach(function(m,i){ bySrc[m.src]=i; });
+  var photoIdx=[];
+  order.forEach(function(name){
+    var i=bySrc["assets/"+name+".jpg"];
+    if(i!=null&&photoIdx.indexOf(i)<0) photoIdx.push(i);
+  });
+  memoryData.forEach(function(m,i){ /* list-la illadha photo irundha kadaisila */
+    if(m.type!=="video"&&!m.featured&&photoIdx.indexOf(i)<0) photoIdx.push(i);
+  });
+  var spots=[];
+  /* entrance arch-ku apram gap vittu, periya photos spaced-a rendu side-layum —
+     neela memory path-la nadandhu paathute varalaam */
+  for(var row=0;row<8;row++){
+    spots.push({x:-8.2,z:23-row*4.8,face:Math.PI/2,scale:1.4});
+    spots.push({x:8.2,z:20.6-row*4.8,face:-Math.PI/2,scale:1.4});
+  }
+  /* meedhi photos island suthi anga anga scattered — 39 photo, 39 spot */
+  [[-13.5,22.5],[13.5,23],[-19,14],[19.5,15],[-21.5,2],[22,6],[-12.5,5],[13.5,8.5],
+   [-21,-16],[21,-17],[-12,-19],[12,-20],[-18,25],[18,25.5],[-24,-6],
+   [-24,10],[24.5,11],[-15,-24],[15.5,-24.5],[-25,-13],[25,-11],
+   [-10.5,27.5],[10.5,27]
+  ].forEach(function(pt){
+    spots.push({x:pt[0],z:pt[1],face:Math.atan2(-pt[0],2-pt[1]),scale:1.2});
+  });
+  photoIdx.forEach(function(stationIdx,k){
+    if(k>=spots.length) return; /* spot repeat panni same place-la frame poda koodadhu */
+    var sp=spots[k];
+    photoFrame(stationIdx,sp.x,sp.z,sp.face,sp.scale||1,false);
+  });
+  /* swing photo — seesaw + oonjal pakkathula, periya gold frame,
+     path / camera pakkam face panni nalla theriyum */
+  photoFrame(0,20.8,-0.6,-1.15,1.7,true);
+})();
+
+
+/* ---------- birthday celebration decorations ---------- */
+/* balloons array cake corner-la declare panniyaachu */
+(function(){
+  var cols=[0xff5d8f,0xffd60a,0x8b6fe8,0x12b5a5,0xff8fab,0x6ec6ff];
+  function cluster(x,z,n){
+    var g=new THREE.Group(); g.position.set(x,terrainH(x,z),z); scene.add(g);
+    mesh(new THREE.CylinderGeometry(.3,.42,.6,10),mat(0xff8fab,.7),0,.3,0,g);
+    for(var i=0;i<n;i++){
+      var a=i/n*Math.PI*2, bx=Math.cos(a)*.55, bz=Math.sin(a)*.55, by=3.1+(i%3)*.55;
+      var b=mesh(new THREE.SphereGeometry(.52,18,14),mat(cols[i%cols.length],.32),bx,by,bz,g);
+      b.scale.y=1.18;
+      mesh(new THREE.ConeGeometry(.11,.2,8),mat(cols[i%cols.length],.4),bx,by-.68,bz,g)
+        .rotation.x=Math.PI;
+      tube(V3(0,.6,0),V3(bx,by-.75,bz),.014,mat(0xffffff,.8),g);
+      balloons.push({g:g,base:0,phase:Math.random()*6});
+    }
+    addCollider(x,z,.7);
+    return g;
+  }
+  cluster(-6.3,28.2,6); cluster(6.3,28.2,6);   /* entrance pillars pakkam */
+  cluster(-6.2,-12.5,5); cluster(6.2,-12.5,5);
+  cluster(12.5,3.5,5); /* cake corner balloons angaye iruku */
+  /* Happy Birthday banner over the plaza path */
+  var c=document.createElement("canvas"); c.width=1536; c.height=256;
+  var g2=c.getContext("2d");
+  g2.fillStyle="#ff5d8f"; g2.fillRect(0,0,1536,256);
+  g2.fillStyle="#ff8fab"; g2.fillRect(0,0,1536,34); g2.fillRect(0,222,1536,34);
+  g2.fillStyle="#ffffff"; g2.font="900 104px 'Baloo 2', Nunito, sans-serif";
+  g2.textAlign="center"; g2.textBaseline="middle";
+  g2.fillText("Happy Birthday Chameli!",768,132);
+  [70,1466].forEach(function(x){
+    g2.fillStyle="#ffd60a"; g2.beginPath(); g2.arc(x,128,44,0,7); g2.fill();
+    g2.fillStyle="#ff5d8f"; g2.font="900 58px Nunito, sans-serif"; g2.fillText("★",x,132);
+  });
+  var btex=new THREE.CanvasTexture(c); btex.colorSpace=THREE.SRGBColorSpace;
+  /* ENTRANCE: arch + Happy Birthday banner mela, photos rendu side-layum */
+  var bannerG=new THREE.Group();
+  bannerG.position.set(0,terrainH(0,28.2),28.2); scene.add(bannerG);
+  [-5.2,5.2].forEach(function(x){
+    mesh(new THREE.CylinderGeometry(.3,.38,6.2,12),mat(0xff8fab,.6),x,3.1,0,bannerG);
+    mesh(new THREE.CylinderGeometry(.46,.52,.5,12),mat(0xffffff,.6),x,.25,0,bannerG);
+    mesh(new THREE.SphereGeometry(.34,14,11),mat(0xffd60a,.4),x,6.45,0,bannerG);
+    addCollider(x,28.2,.55);
+  });
+  var arch=mesh(new THREE.TorusGeometry(5.2,.2,10,40,Math.PI),mat(0xff5d8f,.45),0,5.5,-.3,bannerG);
+  arch.scale.y=.48;
+  var arch2=mesh(new THREE.TorusGeometry(4.55,.11,8,36,Math.PI),mat(0xffd60a,.45),0,5.5,-.3,bannerG);
+  arch2.scale.y=.48;
+  for(var ab=0;ab<=10;ab++){
+    var aa=ab/10*Math.PI;
+    mesh(new THREE.SphereGeometry(.17,10,8),
+      new THREE.MeshStandardMaterial({color:cols[ab%cols.length],emissive:cols[ab%cols.length],emissiveIntensity:.55,roughness:.4}),
+      Math.cos(aa)*5.2,5.5+Math.sin(aa)*5.2*.48,-.05,bannerG);
+  }
+  var banner=mesh(new THREE.PlaneGeometry(9.6,1.6),
+    new THREE.MeshStandardMaterial({map:btex,side:THREE.DoubleSide,roughness:.8}),0,5.05,.18,bannerG);
+  banner.castShadow=false;
+  /* bunting triangles under banner */
+  for(var i=0;i<11;i++){
+    var tri=new THREE.Shape(); tri.moveTo(-.34,0); tri.lineTo(.34,0); tri.lineTo(0,-.62); tri.closePath();
+    var flag=mesh(new THREE.ShapeGeometry(tri),
+      new THREE.MeshStandardMaterial({color:cols[i%cols.length],side:THREE.DoubleSide,roughness:.8}),
+      -4.6+i*.92,4.05-Math.sin(i/10*Math.PI)*.35,.25,bannerG);
+    flag.castShadow=false;
+  }
+  /* birthday cake table — cake corner naduvula, perusa, road pakkam face panni */
+  var cakeG=new THREE.Group();
+  cakeG.position.set(CAKE_POS.x,terrainH(CAKE_POS.x,CAKE_POS.z)+.24,CAKE_POS.z);
+  cakeG.rotation.y=.9; cakeG.scale.setScalar(1.28); scene.add(cakeG);
+  mesh(new THREE.CylinderGeometry(1.75,1.75,.16,24),mat(0xffffff,.6),0,1.32,0,cakeG);
+  mesh(new THREE.CylinderGeometry(.18,.34,1.28,10),mat(0xc9a24b,.45),0,.66,0,cakeG);
+  var cloth=mesh(new THREE.CylinderGeometry(1.78,1.95,.5,24,1,true),
+    new THREE.MeshStandardMaterial({color:0xffd6e4,side:THREE.DoubleSide,roughness:.9}),0,1.12,0,cakeG);
+  mesh(new THREE.CylinderGeometry(1.28,1.34,.62,24),mat(0xffcf99,.75),0,1.72,0,cakeG);
+  mesh(new THREE.CylinderGeometry(.98,1.04,.56,24),mat(0xc3aef5,.75),0,2.3,0,cakeG);
+  mesh(new THREE.CylinderGeometry(.68,.74,.5,24),mat(0xffabc7,.75),0,2.83,0,cakeG);
+  var dripM=mat(0xffffff,.55);
+  [1.3,1.0,.7].forEach(function(r,ri){
+    var drip=mesh(new THREE.TorusGeometry(r-.04,.09,10,28),dripM,0,[2.02,2.57,3.07][ri],0,cakeG);
+    drip.rotation.x=Math.PI/2;
+  });
+  for(var s2=0;s2<9;s2++){
+    var sa=s2/9*Math.PI*2;
+    mesh(new THREE.SphereGeometry(.13,10,8),mat(0xff5d8f,.45),
+      Math.cos(sa)*1.08,2.12,Math.sin(sa)*1.08,cakeG);
+  }
+  var flameM=new THREE.MeshStandardMaterial({color:0xffb703,emissive:0xff9500,emissiveIntensity:2.2});
+  window.__cakeFlames=[]; window.__candleHits=[];
+  for(var ci=0;ci<5;ci++){
+    var ca=ci/5*Math.PI*2;
+    var cx=Math.cos(ca)*.4, cz=Math.sin(ca)*.4;
+    mesh(new THREE.CylinderGeometry(.055,.055,.52,8),
+      mat(cols[ci%cols.length],.6),cx,3.34,cz,cakeG);
+    var fl=mesh(new THREE.SphereGeometry(.1,10,8),flameM,cx,3.72,cz,cakeG);
+    fl.scale.y=1.7; fl.castShadow=false;
+    window.__cakeFlames.push(fl);
+    var hit=mesh(new THREE.SphereGeometry(.42,8,6),
+      new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),cx,3.55,cz,cakeG);
+    hit.castShadow=false; hit.receiveShadow=false; hit.userData.candleIdx=ci;
+    window.__candleHits.push(hit);
+  }
+  /* cut slice that separates + knife that cuts it */
+  var slice=mesh(new THREE.CylinderGeometry(1.3,1.36,.62,14,1,false,-.38,.76),
+    mat(0xffabc7,.7),0,1.72,0,cakeG);
+  slice.visible=false;
+  var knife=new THREE.Group(); knife.visible=false; cakeG.add(knife);
+  var bladeM=new THREE.MeshStandardMaterial({color:0xe8edf5,roughness:.22,metalness:.85});
+  mesh(new THREE.BoxGeometry(1.45,.4,.055),bladeM,.12,0,0,knife);
+  var tip=mesh(new THREE.ConeGeometry(.2,.5,4),bladeM,1.05,0,0,knife);
+  tip.rotation.z=-Math.PI/2; tip.scale.z=.16;
+  mesh(new THREE.BoxGeometry(.16,.46,.1),mat(0xc9a24b,.4),-.66,0,0,knife);
+  var handle=mesh(new THREE.CylinderGeometry(.11,.13,.85,12),mat(0xff5d8f,.5),-1.12,.02,0,knife);
+  handle.rotation.z=Math.PI/2;
+  mesh(new THREE.SphereGeometry(.14,10,8),mat(0xffd60a,.4),-1.56,.02,0,knife);
+  knife.rotation.y=-1.19; /* slice edge pakkam */
+  window.__cakeSlice=slice; window.__cakeKnife=knife; window.__cakeGroup=cakeG;
+  window.__cakeCutAt=0; window.__cakePhase="idle";
+  window.__cutCake3D=function(){ if(window.__cakeSequence) window.__cakeSequence(); };
+  var pc=document.createElement("canvas"); pc.width=1024; pc.height=220;
+  var pg=pc.getContext("2d");
+  pg.fillStyle="#ffffff"; pg.fillRect(0,0,1024,220);
+  pg.strokeStyle="#ff5d8f"; pg.lineWidth=14; pg.strokeRect(10,10,1004,200);
+  pg.fillStyle="#c2436e"; pg.font="900 86px 'Baloo 2', Nunito, sans-serif";
+  pg.textAlign="center"; pg.textBaseline="middle";
+  pg.fillText("Happy Birthday Chameli",512,114);
+  var ptex=new THREE.CanvasTexture(pc); ptex.colorSpace=THREE.SRGBColorSpace;
+  var plaque=mesh(new THREE.PlaneGeometry(3.1,.67),
+    new THREE.MeshStandardMaterial({map:ptex,roughness:.7}),0,1.05,1.86,cakeG);
+  plaque.rotation.x=-.12; plaque.castShadow=false;
+  addCollider(CAKE_POS.x,CAKE_POS.z,2.7);
+  addInteract(CAKE_POS.x,CAKE_POS.z,6.4,"Cake oodhi cut pannu",function(){
+    if(window.__cakeInteract) window.__cakeInteract();
+  },cakeG);
+  /* gift boxes (plaza edge-la, roads-la illa) */
+  [[-4.7,5.6,0x8b6fe8],[-5.8,4.3,0x12b5a5],[4.8,5.9,0xffd60a]].forEach(function(p){
+    var gg=new THREE.Group(); gg.position.set(p[0],terrainH(p[0],p[1]),p[1]);
+    gg.rotation.y=Math.random(); scene.add(gg);
+    mesh(new THREE.BoxGeometry(1.05,.85,1.05),mat(p[2],.7),0,.43,0,gg);
+    mesh(new THREE.BoxGeometry(1.16,.24,1.16),mat(0xffffff,.7),0,.95,0,gg);
+    mesh(new THREE.BoxGeometry(.22,.9,1.1),mat(0xff5d8f,.6),0,.45,0,gg);
+    mesh(new THREE.BoxGeometry(1.1,.9,.22),mat(0xff5d8f,.6),0,.45,0,gg);
+    var bow1=mesh(new THREE.TorusGeometry(.24,.08,8,16),mat(0xff5d8f,.6),-.2,1.18,0,gg);
+    bow1.rotation.z=.7;
+    var bow2=mesh(new THREE.TorusGeometry(.24,.08,8,16),mat(0xff5d8f,.6),.2,1.18,0,gg);
+    bow2.rotation.z=-.7;
+    addCollider(p[0],p[1],.85);
+  });
+})();
+
+
+/* ---------- 3D characters ---------- */
+function makeCharacter(cfg){
+  var g=new THREE.Group(); scene.add(g);
+  var skin=mat(cfg.skin,.62), hairM=mat(cfg.hair,.72),
+      dressM=mat(cfg.dress,.78), accentM=mat(cfg.accent,.7);
+  if(cfg.outfit==="white"){
+    var dc=document.createElement("canvas"); dc.width=256; dc.height=256;
+    var dg=dc.getContext("2d");
+    dg.fillStyle="#fffdf6"; dg.fillRect(0,0,256,256);
+    dg.fillStyle="rgba(201,162,75,.55)";
+    for(var di=0;di<26;di++){ var dx=(di*47)%256, dy=(di*83)%190+14;
+      dg.save(); dg.translate(dx,dy); dg.rotate(.78); dg.fillRect(-4,-4,8,8); dg.restore(); }
+    dg.fillStyle="#e8c9a0"; dg.fillRect(0,196,256,60);
+    dg.fillStyle="#c9a24b";
+    for(var dj=0;dj<16;dj++){ dg.beginPath(); dg.arc(dj*16+8,216,6,0,7); dg.fill(); }
+    dg.fillStyle="#e58aa5";
+    for(var dk=0;dk<16;dk++){ dg.beginPath(); dg.arc(dk*16+8,240,5,0,7); dg.fill(); }
+    dg.fillStyle="#8fb8a8"; dg.fillRect(0,190,256,6);
+    var dtex=new THREE.CanvasTexture(dc); dtex.colorSpace=THREE.SRGBColorSpace;
+    dtex.wrapS=THREE.RepeatWrapping; dtex.repeat.x=2;
+    dressM=new THREE.MeshStandardMaterial({map:dtex,roughness:.82});
+  }
+  var bodiceM=null;
+  if(cfg.outfit==="gown"){
+    var sc=document.createElement("canvas"); sc.width=256; sc.height=256;
+    var sg=sc.getContext("2d");
+    sg.fillStyle="#8f8f9c"; sg.fillRect(0,0,256,256);
+    for(var si=0;si<256;si+=14){
+      sg.strokeStyle=si%28?"#e8e8f2":"#b9b9c9"; sg.lineWidth=5;
+      sg.beginPath(); sg.moveTo(si,256); sg.lineTo(128+(si-128)*.35,0); sg.stroke();
+    }
+    sg.fillStyle="#ffffff";
+    for(var sj=0;sj<90;sj++){ sg.beginPath(); sg.arc((sj*61)%256,(sj*97)%256,2.6,0,7); sg.fill(); }
+    var stex=new THREE.CanvasTexture(sc); stex.colorSpace=THREE.SRGBColorSpace;
+    stex.wrapS=THREE.RepeatWrapping; stex.repeat.x=2;
+    bodiceM=new THREE.MeshStandardMaterial({map:stex,roughness:.38,metalness:.35});
+    dressM=mat(0x6e6a63,.55);
+  }
+  var body=new THREE.Group(); g.add(body);
+  /* dress <-> school uniform (oonjal photo dress) swap parts */
+  var dressParts=[], uniformParts=[];
+  var navyM=mat(0x252b63,.75), shirtM=mat(0xd7e6f5,.85), whiteM=mat(0xf4f8fd,.9);
+  function uniformMesh(geo,material,x,y,z,parent){
+    var m=mesh(geo,material,x,y,z,parent||body);
+    m.visible=false; uniformParts.push(m); return m;
+  }
+  /* legs (pivot at hip) */
+  function leg(side){
+    var hip=new THREE.Group(); hip.position.set(.21*side,1.02,0); body.add(hip);
+    mesh(new THREE.CylinderGeometry(.14,.12,.82,10),skin,0,-.42,0,hip);
+    uniformMesh(new THREE.CylinderGeometry(.17,.15,.84,10),navyM,0,-.4,0,hip); /* navy pants */
+    var shoe=mesh(new THREE.SphereGeometry(.21,12,9),mat(cfg.outfit==="white"?0xf5f0e6:0x25304d,.5),0,-.88,.09,hip);
+    shoe.scale.set(.85,.55,1.35);
+    mesh(new THREE.SphereGeometry(.1,8,7),accentM,0,-.78,.3,hip);
+    return hip;
+  }
+  var legL=leg(-1), legR=leg(1);
+  /* dress skirt + torso */
+  var longDress=cfg.outfit==="white"||cfg.outfit==="gown";
+  var skirt=mesh(new THREE.CylinderGeometry(.4,cfg.outfit==="gown"?.85:(longDress?.6:.78),longDress?1.62:.95,20),dressM,0,longDress?1.0:1.32,0,body);
+  var hem=mesh(new THREE.TorusGeometry(cfg.outfit==="gown"?.84:(longDress?.59:.76),.07,10,24),accentM,0,longDress?.22:.88,0,body);
+  hem.rotation.x=Math.PI/2;
+  dressParts.push(skirt,hem);
+  if(longDress){
+    /* dupatta: diagonal drape across chest + hanging panel */
+    var dupM=mat(0xfffaf0,.85);
+    var drape=mesh(new THREE.TorusGeometry(.5,.15,10,24),dupM,0,2.12,.08,body);
+    drape.rotation.x=1.15; drape.rotation.z=.5; drape.scale.set(1,1.25,.55);
+    var panel=mesh(new THREE.BoxGeometry(.52,1.7,.07),dupM,-.58,1.55,-.28,body);
+    panel.rotation.z=.1; panel.rotation.x=.08;
+    var panelTrim=mesh(new THREE.BoxGeometry(.54,.16,.08),mat(0xc9a24b,.6),-.66,.74,-.3,body);
+    panelTrim.rotation.z=.1;
+    /* gold necklace */
+    var neck=mesh(new THREE.TorusGeometry(.24,.028,8,20),mat(0xd4af37,.3),0,2.42,.22,body);
+    neck.rotation.x=1.25;
+    var pendant=mesh(new THREE.SphereGeometry(.06,8,7),mat(0xd4af37,.3),0,2.24,.46,body);
+    dressParts.push(drape,panel,panelTrim,neck,pendant);
+  }
+  if(cfg.outfit==="gown"){
+    var choker=mesh(new THREE.TorusGeometry(.3,.11,10,22),bodiceM,0,2.48,.05,body);
+    choker.rotation.x=Math.PI/2-.18;
+    var neck2=mesh(new THREE.TorusGeometry(.24,.025,8,20),mat(0xd4af37,.3),0,2.36,.2,body);
+    neck2.rotation.x=1.25;
+    var waist=mesh(new THREE.TorusGeometry(.45,.09,10,22),bodiceM,0,1.78,0,body);
+    waist.rotation.x=Math.PI/2;
+    var waistGem=mesh(new THREE.SphereGeometry(.16,12,9),bodiceM,0,1.78,.46,body);
+    dressParts.push(choker,neck2,waist,waistGem);
+  }
+  var torso=mesh(new THREE.CylinderGeometry(.37,.42,.62,16),bodiceM||dressM,0,2.02,0,body);
+  var belt=mesh(new THREE.TorusGeometry(.41,.06,10,22),accentM,0,1.76,0,body);
+  belt.rotation.x=Math.PI/2;
+  var brooch=mesh(new THREE.SphereGeometry(.13,10,8),mat(0xffd60a,.35),0,2.14,.4,body);
+  dressParts.push(torso,belt,brooch);
+  /* school uniform: light shirt + navy vest/kurti + white front dupatta (swing photo) */
+  uniformMesh(new THREE.CylinderGeometry(.39,.43,.66,16),shirtM,0,2.02,0);
+  uniformMesh(new THREE.CylinderGeometry(.425,.47,.6,16),navyM,0,1.99,0);
+  var vneck=uniformMesh(new THREE.ConeGeometry(.17,.42,3),shirtM,0,2.18,.42);
+  vneck.rotation.x=Math.PI; vneck.rotation.y=Math.PI; vneck.scale.z=.35;
+  uniformMesh(new THREE.TorusGeometry(.2,.05,8,18),shirtM,0,2.36,.12).rotation.x=1.2;
+  uniformMesh(new THREE.CylinderGeometry(.45,.61,.82,18),navyM,0,1.38,0);
+  var apron=uniformMesh(new THREE.BoxGeometry(.58,.98,.07),whiteM,0,1.4,.52);
+  apron.rotation.x=.07;
+  uniformMesh(new THREE.BoxGeometry(.6,.09,.08),navyM,0,.94,.56);
+  /* arms (pivot at shoulder) */
+  function arm(side){
+    var sh=new THREE.Group(); sh.position.set(.46*side,2.24,0); body.add(sh);
+    var sleeve=mesh(new THREE.SphereGeometry(.2,12,9),cfg.outfit==="white"?mat(0xfffdf6,.85):(cfg.outfit==="gown"?mat(0x7a766e,.7,{transparent:true,opacity:.82}):accentM),0,-.05,0,sh);
+    sleeve.scale.y=.8;
+    var armMesh=mesh(new THREE.CylinderGeometry(.13,.11,.72,10),cfg.outfit==="white"?mat(0xfffdf6,.85):skin,.05*side,-.42,0,sh);
+    dressParts.push(sleeve,armMesh);
+    /* uniform: light-blue shirt sleeve + bare forearm */
+    uniformMesh(new THREE.SphereGeometry(.21,12,9),shirtM,0,-.05,0,sh).scale.y=.85;
+    uniformMesh(new THREE.CylinderGeometry(.145,.13,.42,10),shirtM,.04*side,-.26,0,sh);
+    uniformMesh(new THREE.CylinderGeometry(.11,.1,.46,10),skin,.06*side,-.62,0,sh);
+    if(cfg.outfit==="white"){
+      var cuff=mesh(new THREE.TorusGeometry(.12,.035,8,16),mat(0xc9a24b,.6),.06*side,-.74,0,sh);
+      cuff.rotation.x=Math.PI/2; dressParts.push(cuff);
+      if(side<0){ /* watch on left wrist */
+        var watch=mesh(new THREE.TorusGeometry(.13,.045,8,16),mat(0x25304d,.4),.06*side,-.66,0,sh);
+        watch.rotation.x=Math.PI/2;
+      }
+    }
+    mesh(new THREE.SphereGeometry(.14,10,8),skin,.07*side,-.82,0,sh);
+    sh.rotation.z=.22*side;
+    return sh;
+  }
+  var armL=arm(-1), armR=arm(1);
+  /* neck — head-um torso-vum natural-a connect aagum, mask maari theriyaadhu */
+  mesh(new THREE.CylinderGeometry(.19,.25,.6,14),skin,0,2.46,0,body);
+  /* head: konjam neela oval shape, round ball illa */
+  var headG=new THREE.Group(); headG.position.set(0,2.86,0); body.add(headG);
+  var headBall=mesh(new THREE.SphereGeometry(.56,30,24),skin,0,0,0,headG);
+  headBall.scale.set(.94,1.07,.98);
+  /* ears, skin tone-la */
+  [-1,1].forEach(function(sd){
+    var ear=mesh(new THREE.SphereGeometry(.14,12,10),skin,.5*sd,-.03,-.03,headG);
+    ear.scale.set(.5,1,.72);
+  });
+  /* hair cap */
+  var hair=mesh(new THREE.SphereGeometry(.6,26,20),hairM,0,.16,-.1,headG);
+  hair.scale.set(.98,.98,1);
+  var fringe=mesh(new THREE.SphereGeometry(.57,26,16),hairM,0,.3,.16,headG);
+  fringe.scale.set(1,.55,.72);
+  if(cfg.style==="long"){
+    /* centre-part long black hair down the back + side strands */
+    var back=mesh(new THREE.CylinderGeometry(.5,.42,1.9,14),hairM,0,-.85,-.38,headG);
+    back.scale.z=.55;
+    [-1,1].forEach(function(sd){
+      var strand=mesh(new THREE.CylinderGeometry(.16,.13,1.25,10),hairM,.5*sd,-.55,-.12,headG);
+      strand.rotation.z=.08*sd;
+      mesh(new THREE.SphereGeometry(.055,8,7),mat(0xd4af37,.3),.56*sd,-.18,.12,headG);
+    });
+    fringe.scale.set(1,.42,.66); fringe.position.y=.38;
+    if(cfg.face){
+      /* centre-part hair sweeps: photo hairline mela overlap aagi blend aagum */
+      fringe.visible=false;
+      [-1,1].forEach(function(sd){
+        var sweep=mesh(new THREE.SphereGeometry(.36,18,12),hairM,.27*sd,.5,.24,headG);
+        sweep.scale.set(1.18,.4,.66);
+        sweep.rotation.z=-.42*sd; sweep.rotation.y=.38*sd;
+        var sideHair=mesh(new THREE.SphereGeometry(.44,16,12),hairM,.49*sd,.02,-.14,headG);
+        sideHair.scale.set(.42,1.18,.82);
+      });
+    }
+    [-1,1].forEach(function(sd){ /* school braids, front-la */
+      for(var bi=0;bi<6;bi++){
+        uniformMesh(new THREE.SphereGeometry(.115-bi*.008,9,8),hairM,
+          .4*sd+(bi%2?.035:-.035)*sd,-.32-bi*.17,.4,headG);
+      }
+      uniformMesh(new THREE.SphereGeometry(.07,8,7),mat(0x252b63,.6),.4*sd,-1.42,.4,headG);
+    });
+  }else if(cfg.style==="ponytail"){
+    var tail=mesh(new THREE.CylinderGeometry(.17,.3,1.35,12),hairM,.34,-.55,-.52,headG);
+    tail.rotation.z=.28; tail.rotation.x=-.22;
+    mesh(new THREE.SphereGeometry(.19,12,9),mat(0xffd60a,.5),.16,.42,-.42,headG);
+    mesh(new THREE.SphereGeometry(.16,10,8),mat(0xffd60a,.5),.52,.28,.3,headG);
+  }else{
+    mesh(new THREE.SphereGeometry(.3,16,12),hairM,0,.72,-.08,headG);
+    mesh(new THREE.SphereGeometry(.14,10,8),mat(0x12b5a5,.5),0,.72,.2,headG);
+    mesh(new THREE.SphereGeometry(.34,14,10),hairM,-.5,-.32,-.18,headG);
+    mesh(new THREE.SphereGeometry(.34,14,10),hairM,.5,-.32,-.18,headG);
+  }
+  /* face: avanga real face photo, head sphere shape-kke spherical patch-a
+     otti irukum — flat mask illa, cheeks/jaw suthi natural-a valaiyum.
+     Texture edge feather panniyaachu, keezha adhe skin tone head iruku,
+     so edge theriyaama melt aagum. */
+  if(cfg.face){
+    var ftex=new THREE.TextureLoader().load(cfg.face);
+    ftex.colorSpace=THREE.SRGBColorSpace;
+    ftex.anisotropy=8;
+    var fgeo=new THREE.SphereGeometry(.572,40,30,Math.PI/2-.80,1.60,.30,2.02);
+    var faceMesh=new THREE.Mesh(fgeo,new THREE.MeshStandardMaterial({
+      map:ftex,transparent:true,roughness:.62,metalness:0,
+      bumpMap:ftex,bumpScale:.012,
+      emissive:0xffffff,emissiveMap:ftex,emissiveIntensity:.12,
+      polygonOffset:true,polygonOffsetFactor:-2}));
+    faceMesh.scale.set(.94,1.07,.98); /* headBall scale-oda exact match */
+    faceMesh.position.set(cfg.faceShiftX||0,-.01,0);
+    faceMesh.castShadow=false; faceMesh.receiveShadow=false;
+    headG.add(faceMesh);
+  }else{
+    [-1,1].forEach(function(s){
+      var eye=mesh(new THREE.SphereGeometry(.075,12,10),mat(0x25304d,.3),.2*s,.02,.52,headG);
+      eye.scale.z=.55; eye.castShadow=false;
+      var blush=mesh(new THREE.SphereGeometry(.11,10,8),mat(cfg.blush,.8),.36*s,-.16,.45,headG);
+      blush.scale.set(1,.6,.4); blush.castShadow=false;
+    });
+    var mouth=mesh(new THREE.TorusGeometry(.13,.032,8,18,Math.PI),mat(0xc2436e,.6),0,-.14,.53,headG);
+    mouth.rotation.z=Math.PI; mouth.castShadow=false;
+  }
+  g.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
+  return {group:g,body:body,head:headG,armL:armL,armR:armR,legL:legL,legR:legR,
+          phase:Math.random()*6,speed:0,face:Math.PI,
+          setUniform:function(on){
+            dressParts.forEach(function(m){ m.visible=!on; });
+            uniformParts.forEach(function(m){ m.visible=on; });
+          }};
+}
+/* skin tone face photo-la irundhu sample pannadhu — edge blend aagum */
+var player3=makeCharacter({skin:0xa96c4a,hair:0x14100e,dress:0xfffdf6,accent:0xc9a24b,blush:0xe8a58f,style:"long",outfit:"white",face:window.__D[63],faceShiftX:-.015});
+var follower3=makeCharacter({skin:0xab7357,hair:0x14100e,dress:0x6e6a63,accent:0xd8d8e2,blush:0xe8a58f,style:"long",outfit:"gown",face:window.__D[64]});
+player3.group.scale.setScalar(.92); follower3.group.scale.setScalar(.92);
+addInteract(playerPos.x,playerPos.z,2,"",function(){
+  say(lines1[Math.floor(Math.random()*lines1.length)]); burst(3);
+},player3.group);
+var followerInteract=addInteract(followerPos.x,followerPos.z,2,"",function(){
+  say(lines2[Math.floor(Math.random()*lines2.length)]); burst(3);
+},follower3.group);
+
+/* butterflies */
+var butterflies=[];
+(function(){
+  [0xff5d8f,0x8b6fe8,0xffb703].forEach(function(col,i){
+    var b=new THREE.Group(); scene.add(b);
+    var wm=new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide});
+    var wl=new THREE.Mesh(new THREE.CircleGeometry(.22,10),wm); wl.position.x=-.2; b.add(wl);
+    var wr=new THREE.Mesh(new THREE.CircleGeometry(.22,10),wm); wr.position.x=.2; b.add(wr);
+    butterflies.push({g:b,wl:wl,wr:wr,t:i*2.1,cx:[-8,9,3][i],cz:[8,6,-8][i]});
+  });
+})();
+
+/* heart burst sprites */
+var heartTex=(function(){
+  var c=document.createElement("canvas"); c.width=c.height=128;
+  var g=c.getContext("2d"); g.fillStyle="#ff5d8f";
+  g.beginPath(); g.moveTo(64,112);
+  g.bezierCurveTo(6,66,14,14,42,14); g.bezierCurveTo(56,14,64,26,64,36);
+  g.bezierCurveTo(64,26,72,14,86,14); g.bezierCurveTo(114,14,122,66,64,112);
+  g.fill();
+  var t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+})();
+var burstHearts=[];
+window.__burst3D=function(n){
+  for(var i=0;i<n;i++){
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true,depthWrite:false}));
+    sp.position.set(playerPos.x+(Math.random()-.5)*2.4,
+      terrainH(playerPos.x,playerPos.z)+3.2+Math.random(),
+      playerPos.z+(Math.random()-.5)*2.4);
+    sp.scale.setScalar(.45+Math.random()*.5);
+    scene.add(sp);
+    burstHearts.push({sp:sp,life:0,vy:1.6+Math.random()});
+  }
+};
+var actState={kind:null,until:0};
+window.__startHug=function(){
+  if(hug.phase) return;
+  if(window.__oonjalMode){ say("Mudhal-la erangitu hug pannalaam!"); return; }
+  walkTarget=null;
+  var dx=followerPos.x-playerPos.x, dz=followerPos.z-playerPos.z;
+  var d=Math.hypot(dx,dz);
+  if(d<.05){ dx=Math.sin(playerFace); dz=Math.cos(playerFace); d=1; }
+  hug.spot={x:playerPos.x+dx/d*1.12, z:playerPos.z+dz/d*1.12};
+  hug.phase="approach"; hug.started=Date.now();
+  playerFace=Math.atan2(dx,dz);
+  say("Vaa, hug pannalaam!"); burst(3);
+};
+window.__act3D=function(cls,dur){
+  if(hug.phase&&cls!=="hugging") return;
+  actState={kind:cls,until:Date.now()+dur};
+  if(cls==="posing"){
+    var fl=$("#flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+  }
+  if(cls==="dancing"&&window.__danceMusic) window.__danceMusic();
+};
+
+/* tiny synth pop / dance notes */
+var audioCtx=null;
+function tone(freq,delay,dur,type){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var o=audioCtx.createOscillator(), gn=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    var t=audioCtx.currentTime+delay;
+    gn.gain.setValueAtTime(.0001,t);
+    gn.gain.exponentialRampToValueAtTime(.12,t+.02);
+    gn.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(gn); gn.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+.05);
+  }catch(e){}
+}
+window.__danceMusic=function(){
+  [523,587,659,784,659,784,880,784].forEach(function(f,i){ tone(f,i*.21,.22,"triangle"); });
+};
+function pop(){ tone(660,0,.12,"sine"); tone(880,.07,.14,"sine"); }
+
+/* ================= ellaame game ullaye: mini-games in 3D ================= */
+/* --- letter mailbox (cake road pakkathula) --- */
+(function(){
+  var g=new THREE.Group(); var mx=-10.4,mz=3.4;
+  g.position.set(mx,terrainH(mx,mz),mz); g.rotation.y=.7; scene.add(g);
+  mesh(new THREE.CylinderGeometry(.11,.14,1.7,9),mat(0x8a5a33,.85),0,.85,0,g);
+  var box=mesh(new THREE.BoxGeometry(1.5,1.05,1.05),mat(0xff5d8f,.55),0,2.15,0,g);
+  var lid=mesh(new THREE.CylinderGeometry(.56,.56,1.5,14,1,false,0,Math.PI),mat(0xc2436e,.55),0,2.68,0,g);
+  lid.rotation.z=Math.PI/2; lid.rotation.y=Math.PI/2;
+  mesh(new THREE.BoxGeometry(1.54,.14,1.09),mat(0xffffff,.6),0,1.66,0,g);
+  var hs=new THREE.Shape(); hs.moveTo(0,.34);
+  hs.bezierCurveTo(.45,.72,.82,.28,0,-.46); hs.bezierCurveTo(-.82,.28,-.45,.72,0,.34);
+  mesh(new THREE.ExtrudeGeometry(hs,{depth:.1,bevelEnabled:false}),mat(0xffffff,.5),0,2.2,.53,g);
+  var flag=mesh(new THREE.BoxGeometry(.1,.85,.1),mat(0xffd60a,.5),.82,2.75,0,g);
+  mesh(new THREE.BoxGeometry(.55,.34,.07),mat(0xffd60a,.5),1.05,3.05,0,g);
+  /* envelope peeking out */
+  var env=mesh(new THREE.BoxGeometry(.95,.62,.06),mat(0xfff6e8,.8),-.25,2.95,.28,g);
+  env.rotation.z=.28; env.rotation.x=-.2;
+  addCollider(mx,mz,.75);
+  addInteract(mx,mz,4.6,"Birthday letter padi",function(){
+    if(window.__openLetter) window.__openLetter();
+  },g);
+})();
+
+/* --- heart fountain: Catch Hearts start spot --- */
+var fountainHeart=null;
+(function(){
+  var g=new THREE.Group(); var fx=12.2,fz=11.2;
+  g.position.set(fx,terrainH(fx,fz),fz); scene.add(g);
+  mesh(new THREE.CylinderGeometry(2.15,2.4,.85,22),mat(0xffd6e4,.8),0,.42,0,g);
+  var water=mesh(new THREE.CylinderGeometry(1.95,1.95,.16,22),
+    new THREE.MeshStandardMaterial({color:0x35c4dc,roughness:.2,transparent:true,opacity:.92}),0,.86,0,g);
+  water.castShadow=false;
+  mesh(new THREE.CylinderGeometry(.3,.45,1.7,12),mat(0xff8fab,.7),0,1.55,0,g);
+  mesh(new THREE.CylinderGeometry(1.05,1.2,.34,18),mat(0xffd6e4,.8),0,2.5,0,g);
+  var hs=new THREE.Shape(); hs.moveTo(0,.85);
+  hs.bezierCurveTo(1.1,1.8,2,.7,0,-1.1); hs.bezierCurveTo(-2,.7,-1.1,1.8,0,.85);
+  fountainHeart=mesh(new THREE.ExtrudeGeometry(hs,{depth:.42,bevelEnabled:true,bevelSize:.1,bevelThickness:.1}),
+    new THREE.MeshStandardMaterial({color:0xff5d8f,roughness:.35,emissive:0xff5d8f,emissiveIntensity:.35}),0,3.9,-.21,g);
+  fountainHeart.scale.setScalar(.95);
+  addCollider(fx,fz,2.6);
+  addInteract(fx,fz,5.6,"Catch Hearts vilayadu",function(){
+    if(window.__startCatch) window.__startCatch();
+  },g);
+})();
+
+/* --- Oonjal: mini-game illa — rendu perum school uniform-la simple-a aaduvanga --- */
+var oonjal={mode:false,theta:[0,0],t0:0};
+window.__oonjalMode=false;
+function beginOonjal(){
+  if(sofaMode.mode) return;
+  oonjal.mode=true; oonjal.t0=performance.now();
+  window.__oonjalMode=true; window.__oonjalPlaying=true;
+  walkTarget=null;
+  player3.setUniform(true); follower3.setUniform(true); /* swing photo dress */
+  $("#oonjalHud").classList.add("show");
+  burst(6); completeQuest("oonjal");
+  say2("Namma epdi oonjal aadunom, andha memories nyabagam iruka?");
+  setTimeout(function(){ if(oonjal.mode) say("Aama!"); },3000);
+}
+window.__startOonjal=function(){
+  if(oonjal.mode) return;
+  var d=Math.hypot(playerPos.x-16.5,playerPos.z-(-4));
+  if(d>4.4){
+    walkTarget={x:16.5,z:-4,arrive:{radius:7.0,action:beginOonjal}};
+    say("Oonjal kitta polaam vaa!");
+  }else beginOonjal();
+};
+window.__exitOonjal=function(){
+  if(!oonjal.mode) return;
+  oonjal.mode=false; window.__oonjalMode=false; window.__oonjalPlaying=false;
+  $("#oonjalHud").classList.remove("show");
+  player3.setUniform(false); follower3.setUniform(false);
+  player3.group.rotation.x=0; follower3.group.rotation.x=0;
+  swingPivots.forEach(function(sp){ sp.pivot.rotation.x=0; });
+  playerPos.x=13.6; playerPos.z=-.6;
+  followerPos.x=14.8; followerPos.z=.6;
+  playerFace=followerFace=Math.atan2(-13.6,4.6);
+  say("Oonjal super-a irundhuchu!");
+};
+var _seatV=new THREE.Vector3();
+function seatCharacter(ch,swingIdx,pos,t){
+  var pivot=swingPivots[swingIdx];
+  pivot.seat.getWorldPosition(_seatV);
+  ch.group.rotation.order="YXZ";
+  ch.group.rotation.y=-.5;
+  ch.group.rotation.x=oonjal.theta[swingIdx]*.85;
+  ch.group.position.set(_seatV.x,_seatV.y-.86,_seatV.z);
+  pos.x=_seatV.x; pos.z=_seatV.z;
+  var kick=Math.sin(t*1.7+swingIdx*.35)*.3;
+  ch.legL.rotation.x=-1.15+kick; ch.legR.rotation.x=-1.15+kick;
+  ch.armL.rotation.z=-2.55; ch.armR.rotation.z=2.55; /* chain pudichu */
+  ch.armL.rotation.x=ch.armR.rotation.x=-.25;
+  ch.body.position.y=Math.abs(Math.sin(t*1.7+swingIdx))*.04;
+  ch.body.rotation.x=0; ch.body.rotation.y=0; ch.body.rotation.z=0;
+  ch.head.rotation.z=Math.sin(t*1.4+swingIdx*2)*.08;
+}
+
+/* --- Seesaw: rendu perum uniform-la up-down aaduvanga --- */
+var seesaw={mode:false,t0:0};
+window.__seesawMode=false;
+function beginSeesaw(){
+  if(oonjal.mode||seesaw.mode||sofaMode.mode) return;
+  seesaw.mode=true; seesaw.t0=performance.now();
+  window.__seesawMode=true; window.__oonjalMode=true; window.__oonjalPlaying=true;
+  walkTarget=null;
+  player3.setUniform(true); follower3.setUniform(true); /* pic dress */
+  $("#oonjalHud").classList.add("show");
+  burst(6); addHearts(2);
+  say2("Seesaw-layum namma memories dhaan, nyabagam iruka?");
+  setTimeout(function(){ if(seesaw.mode) say("Aama! Up-down, up-down!"); },3000);
+}
+window.__startSeesaw=function(){
+  if(seesaw.mode||oonjal.mode) return;
+  var d=Math.hypot(playerPos.x-17,playerPos.z-4);
+  if(d>4.6){
+    walkTarget={x:17,z:4,arrive:{radius:4.6,action:beginSeesaw}};
+    say("Seesaw kitta polaam vaa!");
+  }else beginSeesaw();
+};
+window.__exitSeesaw=function(){
+  if(!seesaw.mode) return;
+  seesaw.mode=false; window.__seesawMode=false;
+  window.__oonjalMode=false; window.__oonjalPlaying=false;
+  $("#oonjalHud").classList.remove("show");
+  player3.setUniform(false); follower3.setUniform(false);
+  player3.group.rotation.x=0; follower3.group.rotation.x=0;
+  if(seesawPivot) seesawPivot.rotation.z=0;
+  playerPos.x=14.2; playerPos.z=7.6;
+  followerPos.x=15.3; followerPos.z=8.3;
+  playerFace=followerFace=Math.atan2(17-14.2,4-7.6);
+  say("Seesaw super-a irundhuchu!");
+};
+var _ssV=new THREE.Vector3();
+function seatSeesaw(ch,seatIdx,pos,t){
+  seesawSeats[seatIdx].getWorldPosition(_ssV);
+  ch.group.rotation.order="YXZ";
+  ch.group.rotation.y=seatIdx===0?2.02:-1.12; /* rendu perum face-to-face */
+  ch.group.rotation.x=0;
+  ch.group.position.set(_ssV.x,_ssV.y-.82,_ssV.z);
+  pos.x=_ssV.x; pos.z=_ssV.z;
+  var kick=Math.sin(t*1.9+(seatIdx?Math.PI:0))*.28;
+  ch.legL.rotation.x=-1.05+kick; ch.legR.rotation.x=-1.05+kick;
+  ch.armL.rotation.x=ch.armR.rotation.x=-.95; /* handle pudichu */
+  ch.armL.rotation.z=-.35; ch.armR.rotation.z=.35;
+  ch.body.position.y=0;
+  ch.body.rotation.x=.08; ch.body.rotation.y=0; ch.body.rotation.z=0;
+  ch.head.rotation.z=Math.sin(t*1.6+seatIdx*2)*.07;
+}
+
+/* --- Sofa: rendu perum ukkandhu Happy Birthday TV paapanga --- */
+var sofaMode={mode:false,t0:0};
+window.__sofaMode=false;
+function beginSofa(){
+  if(oonjal.mode||seesaw.mode||sofaMode.mode) return;
+  sofaMode.mode=true; sofaMode.t0=performance.now();
+  window.__sofaMode=true; window.__oonjalMode=true; window.__oonjalPlaying=true;
+  walkTarget=null;
+  $("#oonjalHud").classList.add("show");
+  tvKick();
+  burst(5); addHearts(2); completeQuest("memory");
+  say2("Sofa-la ukkandhu namma video paakalaam!");
+  setTimeout(function(){ if(sofaMode.mode) say("Aama! Happy Birthday TV time!"); },3000);
+}
+window.__startSofa=function(){
+  if(sofaMode.mode||oonjal.mode||seesaw.mode) return;
+  var d=Math.hypot(playerPos.x-0,playerPos.z-(-8.4));
+  if(d>3.2){
+    walkTarget={x:0,z:-8.4,arrive:{radius:4.4,action:beginSofa}};
+    say("Sofa kitta polaam vaa, ukkandhu TV paakalaam!");
+  }else beginSofa();
+};
+window.__exitSofa=function(){
+  if(!sofaMode.mode) return;
+  sofaMode.mode=false; window.__sofaMode=false;
+  window.__oonjalMode=false; window.__oonjalPlaying=false;
+  $("#oonjalHud").classList.remove("show");
+  player3.group.rotation.x=0; follower3.group.rotation.x=0;
+  playerPos.x=.9; playerPos.z=-7.4;
+  followerPos.x=-.9; followerPos.z=-7.2;
+  playerFace=followerFace=0; /* camera pakkam */
+  say("TV super-a irundhuchu!");
+};
+function seatSofa(ch,side,pos,t){
+  /* side -1 = Chameli (left cushion), +1 = Donsia (right cushion), TV pakkam face */
+  var x=side*1.55, z=(window.__sofaZ||-11.9)+.18;
+  ch.group.rotation.order="YXZ";
+  ch.group.rotation.y=Math.PI;
+  ch.group.rotation.x=0;
+  ch.group.position.set(x,window.__sofaSeatY||1.4,z);
+  pos.x=x; pos.z=z;
+  var kick=Math.sin(t*2.2+side*1.7)*.17;      /* kaal aatite TV paapanga */
+  ch.legL.rotation.x=-1.02+kick;
+  ch.legR.rotation.x=-1.02-kick;
+  ch.armL.rotation.x=-.72+Math.sin(t*1.8+side)*.06;  /* kai madi-la */
+  ch.armR.rotation.x=-.72+Math.cos(t*1.8+side)*.06;
+  ch.armL.rotation.z=-.34; ch.armR.rotation.z=.34;
+  ch.body.position.y=Math.abs(Math.sin(t*2.2+side))*.025;
+  ch.body.rotation.x=-.07;                    /* sofa-la saanju ukkaruvanga */
+  ch.body.rotation.y=0; ch.body.rotation.z=Math.sin(t*1.3+side*2)*.03;
+  ch.head.rotation.y=Math.sin(t*.55+side*2.4)*.28;   /* TV-yum avalayum maari maari paapanga */
+  ch.head.rotation.z=Math.sin(t*1.5+side)*.06;
+  ch.head.rotation.x=.05+Math.sin(t*2)*.03;
+}
+
+/* --- Catch Hearts: hearts island-laye vizhum --- */
+var catchGame={playing:false,caught:0,timeLeft:20,spawnT:0,timerT:0,hearts:[]};
+window.__startCatch=function(){
+  if(catchGame.playing) return;
+  catchGame.playing=true; catchGame.caught=0; catchGame.timeLeft=20;
+  catchGame.spawnT=0; catchGame.timerT=0;
+  $("#catchHud").classList.add("show");
+  updateCatchHud();
+  say("Hearts varudhu — tap panni illa odi poi pudinga!");
+  burst(5);
+};
+function updateCatchHud(){
+  $("#catchStat").textContent="Hearts: "+catchGame.caught+" / 10   Time: "+Math.ceil(catchGame.timeLeft)+"s";
+}
+function spawnFallHeart(){
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex,transparent:true,depthWrite:false}));
+  var a=Math.random()*Math.PI*2, r=2+Math.random()*5.5;
+  var x=playerPos.x+Math.cos(a)*r, z=playerPos.z+Math.sin(a)*r;
+  var dd=islandD(x,z); if(dd>.9){ x*=.9/dd; z=-1+(z+1)*.9/dd; }
+  sp.position.set(x,terrainH(x,z)+9.5,z);
+  sp.scale.setScalar(1.05);
+  scene.add(sp);
+  var h={sp:sp,vy:2.1+Math.random()*1.1,phase:Math.random()*6};
+  sp.userData.fallHeart=h;
+  catchGame.hearts.push(h);
+}
+function collectHeart(h){
+  var i=catchGame.hearts.indexOf(h);
+  if(i<0) return;
+  catchGame.hearts.splice(i,1); scene.remove(h.sp);
+  catchGame.caught++; addHearts(1); pop(); burst(2);
+  updateCatchHud();
+  if(catchGame.caught===10){ completeQuest("catch"); say("10 hearts! Quest complete!"); }
+}
+function endCatch(){
+  catchGame.playing=false;
+  catchGame.hearts.forEach(function(h){ scene.remove(h.sp); });
+  catchGame.hearts=[];
+  $("#catchHud").classList.remove("show");
+  if(catchGame.caught>=10){ confetti(60); say(catchGame.caught+" hearts pudichiteenga! Happy Birthday love overflow!"); }
+  else say(catchGame.caught+" hearts dhaan. Marupadiyum try pannunga — 10 venum!");
+}
+
+/* --- Cake: ORU tap — candles oodhu, apram knife cut, slice piriyum --- */
+var cakeSeq={phase:"idle",t0:0,celebrated:false};
+var smokePuffs=[];
+var smokeTex=(function(){
+  var c=document.createElement("canvas"); c.width=c.height=64;
+  var g=c.getContext("2d");
+  var gr=g.createRadialGradient(32,32,4,32,32,30);
+  gr.addColorStop(0,"rgba(200,205,215,.85)"); gr.addColorStop(1,"rgba(200,205,215,0)");
+  g.fillStyle=gr; g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+})();
+function litCandles(){
+  return (window.__cakeFlames||[]).filter(function(f){ return f.visible; }).length;
+}
+function setCakePhase(ph){ cakeSeq.phase=ph; window.__cakePhase=ph; updateCakeHud(); }
+function updateCakeHud(){
+  var cut=!!window.__cakeCutAt;
+  $("#cakeStat").textContent=
+    cakeSeq.phase==="blow"?"Wish pannu... oodhu oodhu!":
+    cakeSeq.phase==="cut"?"Knife cake-a cut pannudhu...":
+    cut?"Cake cut aayiduchu! Happy Birthday!":
+    "Oru tap — candles oodhi cake cut aagum!";
+  $("#cutCake").disabled=cakeSeq.phase!=="idle"||cut;
+}
+window.__cakeSequence=function(){
+  if(cakeSeq.phase!=="idle"||window.__cakeCutAt) return;
+  if(window.__oonjalMode){ say("Mudhal-la erangitu cake cut pannalaam!"); return; }
+  walkTarget=null;
+  playerFace=Math.atan2(CAKE_POS.x-playerPos.x,CAKE_POS.z-playerPos.z);
+  followerFace=Math.atan2(CAKE_POS.x-followerPos.x,CAKE_POS.z-followerPos.z);
+  actState={kind:"blowing",until:Date.now()+1600};
+  (window.__cakeFlames||[]).forEach(function(f){ f.userData.smoked=false; });
+  cakeSeq.t0=performance.now();
+  setCakePhase("blow");
+  say("Wish pannu... rendu perum oodhunga!");
+};
+window.__cakeInteract=function(){
+  if(window.__cakeCutAt){ say("Cake cut aayiduchu! Slice sapdunga!"); }
+  else window.__cakeSequence();
+  updateCakeHud();
+};
+window.__blowCandle=function(){ window.__cakeSequence(); };
+window.__cutCakeManual=function(){ window.__cakeSequence(); };
+window.__relightCake=function(){
+  if(cakeSeq.phase!=="idle") return;
+  (window.__cakeFlames||[]).forEach(function(f){
+    f.visible=true; f.rotation.z=0; f.scale.set(1,1.7,1); f.userData.smoked=false;
+  });
+  if(window.__cakeSlice){ window.__cakeSlice.visible=false;
+    window.__cakeSlice.position.set(0,1.72,0); window.__cakeSlice.rotation.y=0; }
+  if(window.__cakeKnife) window.__cakeKnife.visible=false;
+  if(window.__cakeGroup) window.__cakeGroup.rotation.z=0;
+  window.__cakeCutAt=0; cakeSeq.celebrated=false;
+  setCakePhase("idle");
+  say("Candles meendum eriyudhu! Oru tap-la oodhi cut pannalaam!");
+};
+function spawnSmoke(fl){
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:.8}));
+  fl.getWorldPosition(sp.position); sp.position.y+=.25;
+  sp.scale.setScalar(.35); scene.add(sp);
+  smokePuffs.push({sp:sp,life:0});
+}
+function updateCakeSequence(dt,t){
+  var flames=window.__cakeFlames||[];
+  if(cakeSeq.phase==="idle"){
+    flames.forEach(function(f,i){
+      if(f.visible) f.scale.set(1+Math.sin(t*11+i*2)*.18,1.7+Math.sin(t*13+i)*.3,1);
+    });
+  }else if(cakeSeq.phase==="blow"){
+    var el=(performance.now()-cakeSeq.t0)/1000;
+    flames.forEach(function(f,i){
+      if(!f.visible) return;
+      var lp=Math.max(0,Math.min(1,(el-.25-i*.17)/.5));
+      var shrink=1-lp;
+      f.scale.set(Math.max(.01,shrink*(1+Math.sin(t*16+i)*.25)),
+                  Math.max(.01,1.7*shrink),Math.max(.01,shrink));
+      f.rotation.z=lp*.95; /* kaathula saayum */
+      if(lp>=1){ f.visible=false;
+        if(!f.userData.smoked){ f.userData.smoked=true; spawnSmoke(f); pop(); } }
+    });
+    if(el>1.65){
+      cakeSeq.t0=performance.now(); setCakePhase("cut");
+      if(window.__cakeKnife) window.__cakeKnife.visible=true;
+      say("Ippo cake cut pannalaam!");
+    }
+  }else if(cakeSeq.phase==="cut"){
+    var el2=(performance.now()-cakeSeq.t0)/1000;
+    var knife=window.__cakeKnife, slice=window.__cakeSlice;
+    var p=Math.min(1,el2/1.5), ease=p*p*(3-2*p);
+    var lift=el2>1.55?Math.min(1,(el2-1.55)/.55):0;
+    if(knife){
+      var saw=p<1?Math.sin(el2*17)*.11:0;
+      var r=.8+saw;
+      knife.position.set(.37*r,4.35-2.6*ease+lift*2.1,.93*r);
+      knife.rotation.set(0,-1.19,p<1?Math.sin(el2*17)*.07:0);
+    }
+    if(window.__cakeGroup)
+      window.__cakeGroup.rotation.z=p<1?Math.sin(el2*17)*.012:0;
+    if(slice&&el2>1.1){
+      slice.visible=true;
+      var q=Math.max(0,Math.min(1,(el2-1.25)/.85));
+      var qe=1-Math.pow(1-q,3);
+      slice.position.set(0,1.72+qe*.24,qe*1.25);
+      slice.rotation.y=qe*.38;
+      if(q>0&&!window.__cakeCutAt) window.__cakeCutAt=Date.now();
+    }
+    if(el2>2.2){
+      if(knife) knife.visible=false;
+      if(window.__cakeGroup) window.__cakeGroup.rotation.z=0;
+      setCakePhase("idle");
+      if(!cakeSeq.celebrated){
+        cakeSeq.celebrated=true;
+        var nm=($("#name1").value.trim()||"Chameli");
+        completeQuest("cake"); addHearts(10); confetti(150); burst(16);
+        act("posing","Happy Birthday, "+nm+"! Mudhal slice unakku dhaan!",0,3200);
+        setTimeout(function(){ say("Wish pannita la? Indha varusham full-a sirippu dhaan!"); },3400);
+      }
+      updateCakeHud();
+    }
+  }
+  for(var i=smokePuffs.length-1;i>=0;i--){
+    var sm=smokePuffs[i]; sm.life+=dt;
+    sm.sp.position.y+=dt*.85; sm.sp.position.x+=dt*.35;
+    sm.sp.scale.setScalar(.35+sm.life*.75);
+    sm.sp.material.opacity=Math.max(0,.8-sm.life*.55);
+    if(sm.life>1.5){ scene.remove(sm.sp); smokePuffs.splice(i,1); }
+  }
+}
+
+/* --- per-frame mini-game updates --- */
+function updateMiniGames(dt,t){
+  if(fountainHeart){ fountainHeart.rotation.y=t*.9;
+    fountainHeart.position.y=3.9+Math.sin(t*2)*.14; }
+  /* cake HUD near cake */
+  var cd=Math.hypot(playerPos.x-CAKE_POS.x,playerPos.z-CAKE_POS.z);
+  var ch2=$("#cakeHud");
+  if(cd<7.5){ if(!ch2.classList.contains("show")) updateCakeHud(); ch2.classList.add("show"); }
+  else ch2.classList.remove("show");
+  /* oonjal: simple swinging animation, rendu perum onna */
+  if(oonjal.mode){
+    walkTarget=null;
+    var ramp=Math.min(1,(performance.now()-oonjal.t0)/1600);
+    oonjal.theta[0]=Math.sin(t*1.7)*.5*ramp;
+    oonjal.theta[1]=Math.sin(t*1.7+.35)*.5*ramp;
+    swingPivots[0].pivot.rotation.x=oonjal.theta[0];
+    swingPivots[1].pivot.rotation.x=oonjal.theta[1];
+    seatCharacter(player3,0,playerPos,t);
+    seatCharacter(follower3,1,followerPos,t);
+    playerFace=followerFace=-.5;
+  }
+  /* sofa: rendu perum ukkandhu TV paapanga */
+  if(sofaMode.mode){
+    walkTarget=null;
+    seatSofa(player3,-1,playerPos,t);
+    seatSofa(follower3,1,followerPos,t);
+    playerFace=followerFace=Math.PI;
+  }
+  /* seesaw: plank up-down, rendu perum seat-la */
+  if(seesaw.mode){
+    walkTarget=null;
+    var sramp=Math.min(1,(performance.now()-seesaw.t0)/1400);
+    if(seesawPivot) seesawPivot.rotation.z=Math.sin(t*1.9)*.23*sramp;
+    seatSeesaw(player3,0,playerPos,t);
+    seatSeesaw(follower3,1,followerPos,t);
+  }else if(seesawPivot&&!reduced){
+    seesawPivot.rotation.z=Math.sin(t*.8)*.05;
+  }
+  /* catch hearts */
+  if(catchGame.playing){
+    catchGame.timeLeft-=dt; catchGame.spawnT-=dt;
+    if(catchGame.spawnT<=0){ spawnFallHeart(); catchGame.spawnT=.62; }
+    updateCatchHud();
+    for(var i=catchGame.hearts.length-1;i>=0;i--){
+      var h=catchGame.hearts[i];
+      h.sp.position.y-=h.vy*dt;
+      h.sp.position.x+=Math.sin(t*3+h.phase)*dt*.7;
+      h.sp.material.rotation=Math.sin(t*2.4+h.phase)*.35;
+      var gy=terrainH(h.sp.position.x,h.sp.position.z);
+      var dp=Math.hypot(h.sp.position.x-playerPos.x,h.sp.position.z-playerPos.z);
+      var df=Math.hypot(h.sp.position.x-followerPos.x,h.sp.position.z-followerPos.z);
+      if((dp<1.5||df<1.5)&&h.sp.position.y<gy+3.6){ collectHeart(h); continue; }
+      if(h.sp.position.y<gy+.55){
+        catchGame.hearts.splice(i,1); scene.remove(h.sp);
+      }
+    }
+    if(catchGame.timeLeft<=0) endCatch();
+  }
+}
+
+
+/* ---------- camera + input ---------- */
+var camYaw=0, camPitch=.46, camDist=(stage.clientWidth<560?21.5:17.5), camTarget=V3(playerPos.x,3,playerPos.z);
+var userActed=false, startTime=performance.now();
+window.__userActed=function(){ userActed=true; };
+var pointers={}, dragMoved=0, downAt=0, downXY=null, pinchDist=0;
+var canvas=renderer.domElement;
+canvas.style.touchAction="none";
+canvas.addEventListener("pointerdown",function(ev){
+  userActed=true; pop();
+  pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+  dragMoved=0; downAt=Date.now(); downXY={x:ev.clientX,y:ev.clientY};
+  if(Object.keys(pointers).length===2){
+    var ps=Object.values(pointers);
+    pinchDist=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+  }
+  try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+});
+canvas.addEventListener("pointermove",function(ev){
+  var p=pointers[ev.pointerId]; if(!p) return;
+  var dx=ev.clientX-p.x, dy=ev.clientY-p.y;
+  p.x=ev.clientX; p.y=ev.clientY;
+  if(forcedLandscape()){ var tdx=dx; dx=dy; dy=-tdx; }
+  var ids=Object.keys(pointers);
+  if(ids.length===2){
+    var ps=Object.values(pointers);
+    var d=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y);
+    if(pinchDist>0) camDist=Math.max(8,Math.min(30,camDist*pinchDist/Math.max(20,d)));
+    pinchDist=d; dragMoved+=10; return;
+  }
+  dragMoved+=Math.abs(dx)+Math.abs(dy);
+  if(dragMoved>7){
+    camYaw-=dx*.006;
+    camPitch=Math.max(.14,Math.min(1.15,camPitch+dy*.004));
+  }
+});
+function canvasUp(ev){
+  var wasTap=downXY&&dragMoved<=7&&(Date.now()-downAt)<450&&Object.keys(pointers).length===1;
+  delete pointers[ev.pointerId];
+  if(wasTap) handleTap(ev);
+  downXY=null;
+}
+canvas.addEventListener("pointerup",canvasUp);
+canvas.addEventListener("pointercancel",function(ev){ delete pointers[ev.pointerId]; downXY=null; });
+canvas.addEventListener("wheel",function(ev){
+  ev.preventDefault(); userActed=true;
+  camDist=Math.max(8,Math.min(30,camDist+ev.deltaY*.02));
+},{passive:false});
+
+var raycaster=new THREE.Raycaster();
+function handleTap(ev){
+  var r=canvas.getBoundingClientRect();
+  var rx=(ev.clientX-r.left)/r.width, ry=(ev.clientY-r.top)/r.height;
+  /* rotated stage: local x = screen y, local y = 1 - screen x */
+  var ndc=forcedLandscape()
+    ? new THREE.Vector2(ry*2-1, rx*2-1)
+    : new THREE.Vector2(rx*2-1, -ry*2+1);
+  raycaster.setFromCamera(ndc,camera);
+  var hits=raycaster.intersectObjects(scene.children,true);
+  for(var i=0;i<hits.length;i++){
+    var o=hits[i].object;
+    if(o.userData.fallHeart){ collectHeart(o.userData.fallHeart); return; }
+    if(o.userData.candleIdx!==undefined){ if(window.__cakeSequence) window.__cakeSequence(); return; } /* oru tap: oodhu + cut */
+    if(o.userData.interact&&o.userData.interact.label!==""){
+      var it=o.userData.interact;
+      walkTarget={x:it.x,z:it.z,arrive:it};
+      say(it.label+" — anga porom!");
+      return;
+    }
+    if(o.userData.interact){ o.userData.interact.action(); return; }
+    if(o===window.__groundMesh){
+      var p=hits[i].point;
+      if(islandD(p.x,p.z)<.95){
+        walkTarget={x:p.x,z:p.z};
+        showMarker(p.x,p.z);
+        say(["Vaa vaa, anga polaam!","Indha place super-a iruku!","Photo edukalaama inga?"][Math.floor(Math.random()*3)]);
+      }
+      return;
+    }
+  }
+}
+/* tap marker */
+var marker=new THREE.Mesh(new THREE.RingGeometry(.55,.8,28),
+  new THREE.MeshBasicMaterial({color:0xff5d8f,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+marker.rotation.x=-Math.PI/2; scene.add(marker);
+var markerT=0;
+function showMarker(x,z){
+  marker.position.set(x,terrainH(x,z)+.12,z); markerT=1;
+}
+
+/* proximity prompt */
+var promptBtn=$("#interactBtn"), nearInteract=null;
+promptBtn.addEventListener("click",function(){
+  if(nearInteract){ pop(); nearInteract.action(); }
+});
+function updatePrompt(){
+  if(window.__oonjalMode){ nearInteract=null; promptBtn.classList.remove("show"); return; }
+  var best=null,bd=1e9;
+  interactables.forEach(function(it){
+    if(!it.label) return;
+    var d=Math.hypot(playerPos.x-it.x,playerPos.z-it.z);
+    if(d<it.radius&&d<bd){ bd=d; best=it; }
+  });
+  nearInteract=best;
+  if(best){
+    promptBtn.textContent=best.label;
+    promptBtn.classList.add("show");
+  }else promptBtn.classList.remove("show");
+}
+
+/* name tags + bubble projection */
+var tag1=$("#tag1"), tag2=$("#tag2"), bubble2=$("#bubble2");
+function project(el,x,y,z,dy){
+  var v=V3(x,y,z).project(camera);
+  if(v.z>1||((el===bubble||el===bubble2)&&!el.classList.contains("show"))){ el.style.opacity=0; return; }
+  el.style.opacity=1;
+  el.style.left=((v.x*.5+.5)*stage.clientWidth)+"px";
+  el.style.top=((-v.y*.5+.5)*stage.clientHeight+(dy||0))+"px";
+}
+
+function resize(){
+  var w=stage.clientWidth, h=stage.clientHeight;
+  if(w<10||h<10) return;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;
+  camera.fov=w>h?50:62; /* landscape-la wide view */
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize",resize);
+if(window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+resize();
+
+function angleLerp(a,b,t){
+  var d=(b-a)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2;
+  return a+d*t;
+}
+function collide(pos){
+  var d=islandD(pos.x,pos.z);
+  if(d>.93){ var f=.93/d; pos.x*=f; pos.z=-1+(pos.z+1)*f; }
+  colliders.forEach(function(c){
+    var dx=pos.x-c.x, dz=pos.z-c.z, d=Math.hypot(dx,dz), min=c.r+.55;
+    if(d<min&&d>.001){ pos.x=c.x+dx/d*min; pos.z=c.z+dz/d*min; }
+  });
+}
+function animateCharacter(ch,pos,face,speed,dt,t,isFollower){
+  var g=ch.group;
+  g.position.set(pos.x,terrainH(pos.x,pos.z),pos.z);
+  ch.face=angleLerp(ch.face,face,Math.min(1,dt*10));
+  g.rotation.y=ch.face;
+  var moving=speed>.25;
+  if(moving) ch.phase+=dt*speed*2.5;
+  var swing=moving?Math.sin(ch.phase)*.62:0;
+  var acting=Date.now()<actState.until?actState.kind:null;
+  var bob=moving?Math.abs(Math.sin(ch.phase))*.16:Math.sin(t*2+ch.phase)*.03;
+  ch.legL.rotation.x=swing; ch.legR.rotation.x=-swing;
+  ch.armL.rotation.x=-swing*.85; ch.armR.rotation.x=swing*.85;
+  ch.armL.rotation.z=-.22; ch.armR.rotation.z=.22;
+  ch.body.rotation.z=moving?Math.sin(ch.phase)*.05:0;
+  ch.body.rotation.y=0; ch.body.rotation.x=0;
+  ch.head.rotation.z=Math.sin(t*1.4+ch.phase)*.05;
+  ch.head.rotation.x=0;
+  if(acting==="dancing"){
+    bob=Math.abs(Math.sin(t*7+ch.phase))*.42;
+    ch.body.rotation.y=Math.sin(t*3.5+ch.phase)*.9;
+    ch.armL.rotation.z=-2.5+Math.sin(t*7)*.5;
+    ch.armR.rotation.z=2.5-Math.cos(t*7)*.5;
+    ch.armL.rotation.x=ch.armR.rotation.x=0;
+    ch.legL.rotation.x=Math.sin(t*7)*.5; ch.legR.rotation.x=-Math.sin(t*7)*.5;
+    ch.head.rotation.z=Math.sin(t*7)*.16;
+  }else if(acting==="hugging"){
+    var squeeze=.5+.5*Math.sin(t*2.6);
+    ch.armL.rotation.x=ch.armR.rotation.x=-1.18-squeeze*.14;
+    ch.armL.rotation.z=-(.68-squeeze*.42);
+    ch.armR.rotation.z=(.68-squeeze*.42);
+    ch.body.rotation.x=.13;
+    ch.body.rotation.z=Math.sin(t*2.6)*.045;
+    bob=Math.sin(t*2.6)*.035;
+    ch.head.rotation.z=isFollower?-.2:.2;
+    ch.legL.rotation.x=ch.legR.rotation.x=0;
+  }else if(hug.phase==="approach"&&!isFollower){
+    ch.armL.rotation.x=ch.armR.rotation.x=-.85;   /* kai virichu wait pannuva */
+    ch.armL.rotation.z=-.85; ch.armR.rotation.z=.85;
+    bob=Math.abs(Math.sin(t*3))*.05;
+  }else if(acting==="blowing"){
+    ch.body.rotation.x=.24+Math.sin(t*9)*.03;    /* munnaadi kuninju oodhuva */
+    ch.head.rotation.x=.18;
+    ch.armL.rotation.x=ch.armR.rotation.x=.45;
+    ch.armL.rotation.z=-.5; ch.armR.rotation.z=.5;
+    bob=0;
+  }else if(acting==="posing"){
+    bob=Math.abs(Math.sin(t*5+ch.phase))*.3;
+    ch.armL.rotation.z=-2.7; ch.armR.rotation.z=2.7;
+    ch.armL.rotation.x=ch.armR.rotation.x=-.3;
+    ch.head.rotation.z=.14;
+  }else if(!moving&&isFollower&&(t%9)<1.6){
+    /* occasional wave */
+    ch.armR.rotation.z=2.6; ch.armR.rotation.x=Math.sin(t*11)*.45;
+  }
+  ch.body.position.y=bob;
+}
+
+var lastT=performance.now(), firstFrame=true, idleSaid=false;
+function loop(now){
+  requestAnimationFrame(loop);
+  var dt=Math.min(.05,(now-lastT)/1000||.016); lastT=now;
+  var t=now/1000;
+  try{
+    /* --- player movement --- */
+    var vx=joyVec.x, vy=joyVec.y;
+    if(keysDown.left)vx-=1; if(keysDown.right)vx+=1;
+    if(keysDown.up)vy-=1; if(keysDown.down)vy+=1;
+    var mag=Math.hypot(vx,vy), pSpeed=0;
+    var acting=Date.now()<actState.until||!!hug.phase;
+    if(mag>.12&&!acting){
+      walkTarget=null;
+      var fwd={x:-Math.sin(camYaw),z:-Math.cos(camYaw)};
+      var right={x:Math.cos(camYaw),z:-Math.sin(camYaw)};
+      var mx=right.x*vx+fwd.x*(-vy), mz=right.z*vx+fwd.z*(-vy);
+      var ml=Math.hypot(mx,mz)||1;
+      pSpeed=6.4*Math.min(1,mag);
+      playerPos.x+=mx/ml*pSpeed*dt; playerPos.z+=mz/ml*pSpeed*dt;
+      playerFace=Math.atan2(mx,mz);
+      collide(playerPos);
+    }else if(walkTarget&&!acting){
+      var dx=walkTarget.x-playerPos.x, dz=walkTarget.z-playerPos.z;
+      var dist=Math.hypot(dx,dz);
+      var stopAt=walkTarget.arrive?Math.max(1.6,walkTarget.arrive.radius*.55):.35;
+      if(dist<stopAt){
+        var arrive=walkTarget.arrive; walkTarget=null;
+        if(arrive) arrive.action();
+      }else{
+        pSpeed=Math.min(6.4,2.2+dist);
+        playerPos.x+=dx/dist*pSpeed*dt; playerPos.z+=dz/dist*pSpeed*dt;
+        playerFace=Math.atan2(dx,dz);
+        collide(playerPos);
+      }
+    }
+    /* --- follower AI (+ hug state machine) --- */
+    var fSpeed=0;
+    if(hug.phase==="approach"){
+      playerFace=Math.atan2(followerPos.x-playerPos.x,followerPos.z-playerPos.z);
+      var hdx=hug.spot.x-followerPos.x, hdz=hug.spot.z-followerPos.z;
+      var hdist=Math.hypot(hdx,hdz);
+      var pd=Math.hypot(followerPos.x-playerPos.x,followerPos.z-playerPos.z);
+      if(pd<1.28||hdist<.18||Date.now()-hug.started>3500){
+        if(Date.now()-hug.started>3500){ followerPos.x=hug.spot.x; followerPos.z=hug.spot.z; }
+        hug.phase="embrace"; hug.until=Date.now()+3000;
+        actState={kind:"hugging",until:hug.until};
+        say("Happy Birthday hug dhaan best medicine!"); burst(12); addHearts(3); pop();
+      }else{
+        fSpeed=Math.min(9.5,Math.max(3.4,hdist*3));
+        var hstep=Math.min(hdist,fSpeed*dt);
+        followerPos.x+=hdx/hdist*hstep; followerPos.z+=hdz/hdist*hstep;
+        followerFace=Math.atan2(hdx,hdz);
+        collide(followerPos);
+      }
+    }else if(hug.phase==="embrace"){
+      followerPos.x+=(hug.spot.x-followerPos.x)*Math.min(1,dt*8);
+      followerPos.z+=(hug.spot.z-followerPos.z)*Math.min(1,dt*8);
+      followerFace=Math.atan2(playerPos.x-followerPos.x,playerPos.z-followerPos.z);
+      playerFace=Math.atan2(followerPos.x-playerPos.x,followerPos.z-playerPos.z);
+      if(Date.now()>=hug.until){ hug.phase=null; hug.spot=null; }
+    }else{
+      var fx=Math.sin(playerFace), fz=Math.cos(playerFace);
+      var goal={x:playerPos.x-fx*.6+fz*1.9, z:playerPos.z-fz*.6-fx*1.9};
+      var fdx=goal.x-followerPos.x, fdz=goal.z-followerPos.z;
+      var fdist=Math.hypot(fdx,fdz);
+      if(fdist>.22){
+        fSpeed=Math.min(8.5,fdist*2.6);
+        var step=Math.min(fdist,fSpeed*dt);
+        followerPos.x+=fdx/fdist*step; followerPos.z+=fdz/fdist*step;
+        followerFace=Math.atan2(fdx,fdz);
+        collide(followerPos);
+      }else{
+        followerFace=angleLerp(followerFace,playerFace,dt*2);
+      }
+    }
+    followerInteract.x=followerPos.x; followerInteract.z=followerPos.z;
+    animateCharacter(player3,playerPos,playerFace,pSpeed,dt,t,false);
+    animateCharacter(follower3,followerPos,followerFace,fSpeed,dt,t,true);
+    updateMiniGames(dt,t);
+
+    /* --- world life --- */
+    if(!reduced){
+      clouds.forEach(function(cl,i){
+        cl.position.x+=dt*(.55+i*.05);
+        if(cl.position.x>150) cl.position.x=-150;
+      });
+      foamRings.forEach(function(f,i){
+        var s=1+Math.sin(t*.8+i*1.4)*.012;
+        f.scale.set(s,.35,s); f.material.opacity=.34+Math.sin(t*.8+i)*.16;
+      });
+      ocean.position.y=-.62+Math.sin(t*.7)*.05;
+      butterflies.forEach(function(b){
+        b.t+=dt;
+        b.g.position.set(b.cx+Math.sin(b.t*.5)*4.5,
+          terrainH(b.cx,b.cz)+2.2+Math.sin(b.t*2.2)*.5,
+          b.cz+Math.cos(b.t*.37)*4.5);
+        b.g.rotation.y=-b.t*.5;
+        var flap=Math.sin(b.t*16)*.95;
+        b.wl.rotation.y=flap; b.wr.rotation.y=-flap;
+      });
+    }
+    if(!window.__oonjalMode||window.__seesawMode||window.__sofaMode) swingPivots.forEach(function(s){
+      s.pivot.rotation.x=Math.sin(t*1.55+s.phase)*.42;
+    });
+    if(!reduced) balloons.forEach(function(b){
+      b.g.rotation.z=Math.sin(t*1.1+b.phase)*.045;
+      b.g.rotation.x=Math.cos(t*.9+b.phase)*.035;
+    });
+    updateCakeSequence(dt,t);
+    for(var hi=burstHearts.length-1;hi>=0;hi--){
+      var bh=burstHearts[hi]; bh.life+=dt;
+      bh.sp.position.y+=bh.vy*dt;
+      bh.sp.material.opacity=Math.max(0,1-bh.life/1.5);
+      if(bh.life>1.5){ scene.remove(bh.sp); burstHearts.splice(hi,1); }
+    }
+    if(markerT>0){
+      markerT-=dt*.8;
+      marker.material.opacity=Math.max(0,markerT)*.9;
+      var ms=1+(1-markerT)*.8; marker.scale.set(ms,ms,1);
+    }
+
+    /* --- camera follow --- */
+    
+    var desired=V3(playerPos.x,terrainH(playerPos.x,playerPos.z)+2.6,playerPos.z);
+    camTarget.lerp(desired,Math.min(1,dt*4.5));
+    camera.position.set(
+      camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
+      camTarget.y+Math.sin(camPitch)*camDist,
+      camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
+    camera.lookAt(camTarget.x,camTarget.y+.4,camTarget.z);
+
+    updatePrompt();
+    renderer.render(scene,camera);
+    project(tag1,playerPos.x,terrainH(playerPos.x,playerPos.z)+4.15,playerPos.z,0);
+    project(tag2,followerPos.x,terrainH(followerPos.x,followerPos.z)+4.15,followerPos.z,0);
+    project(bubble,playerPos.x,terrainH(playerPos.x,playerPos.z)+5.1,playerPos.z,0);
+    project(bubble2,followerPos.x,terrainH(followerPos.x,followerPos.z)+5.1,followerPos.z,0);
+    if(firstFrame){
+      firstFrame=false;
+      $("#worldLoading").classList.add("hide");
+      setTimeout(function(){
+        say("Happy Birthday! Indha 3D island unakkaga dhaan!");
+        confetti(90); burst(10);
+      },600);
+    }
+  }catch(err){
+    /* oru frame-la error vandha game-e nikkakoodadhu: loading screen-a
+       marupadiyum kaatti block pannaama, adutha frame-la continue pannu */
+    $("#worldLoading").classList.add("hide");
+    if(window.console&&console.warn) console.warn("frame skip:",err&&err.message);
+  }
+}
+requestAnimationFrame(loop);
+/* first frame vara late aanaalum loading screen game-a block panna koodadhu */
+setTimeout(function(){ $("#worldLoading").classList.add("hide"); },6000);
+})();
+
+
+/* ---------- memory stations ---------- */
+var camSVG='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7l1.4-2.4h4.2L15.5 7"/></svg>';
+var vidSVG='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z" fill="#fff" stroke="none"/></svg>';
+/* memoryData engine-la define panniyaachu (39 photos + 11 videos) */
+var shortCaps={"Dance Video":"Dance video","Heart Pose":"Heart pose","School Days":"School days",
+ "Night Function":"Night fun","Heart Hands":"Heart hands","Sky Day":"Sky day","Memory Collage":"Collage",
+ "Swing Time":"Swing time","Funny Filter":"Funny filter","Saree Selfie":"Saree selfie","White Look":"White look",
+ "Spider Happy Birthday":"Spider duo","Road Walk":"Road walk","Sirippu Moment":"Sirippu","Chinna Vayasu":"Childhood",
+ "Cute Selfie":"Cute selfie","Saree Look":"Saree look","Traditional Look":"Traditional","Playful Pose":"Playful pose"};
+var palette=[["#ffb3c9","#ff5d8f"],["#c3aef5","#8b6fe8"],["#8fe388","#12b5a5"],
+  ["#ffd6a5","#fb8500"],["#aee3ff","#1d93b8"],["#ff8fab","#8b6fe8"]];
+var ringCount=memoryData.filter(function(m){return !m.featured&&m.type!=="video"}).length;
+var ringIdx=0;
+var stations=memoryData.map(function(m,i){
+  var onRing=!m.featured&&m.type!=="video";
+  var angle=onRing ? -Math.PI/2 + ringIdx*(Math.PI*2/ringCount) : 0;
+  var ring=(ringIdx%2===0)?1:0.90; /* rendu layer garland maari stagger */
+  var st={
+    id:i, title:m.title, caption:m.caption, short:shortCaps[m.title]||m.caption,
+    featured:!!m.featured, onRing:onRing,
+    x:onRing?50+Math.cos(angle)*42*ring:50,
+    y:onRing?50+Math.sin(angle)*41*ring:50,
+    rot:((ringIdx%5)-2)*2.4+"deg",
+    g1:palette[i%palette.length][0], g2:palette[i%palette.length][1],
+    kind:m.type||"photo",
+    media:{url:m.src, poster:m.poster||null, type:m.type||"photo"}
+  };
+  if(onRing&&st.y>86) st.x+=(st.x<50?-9:9);
+  if(onRing) ringIdx++;
+  return st;
+});
+var featuredStation=stations[0], videoStation=stations[1];
+
+function thumbHTML(s){
+  if(s.media && s.media.type==="video"){
+    var poster=s.media.poster||s.media.url;
+    return '<img src="'+poster+'" alt="'+escapeHTML(s.title)+' video" decoding="async"><span class="play">&#9654;</span>';
+  }
+  if(s.media) return '<img src="'+s.media.url+'" alt="'+escapeHTML(s.title)+' memory photo" decoding="async">';
+  return (s.kind==="video"?vidSVG:camSVG);
+}
+function escapeHTML(t){ return t.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
+
+function renderStations(){ /* memories island-laye frames + TV-la dhaan */ }
+
+/* modal */
+var current=null;
+function openStation(s){
+  current=s;
+  say(s.featured?"Special photo! Swing time dhaan best!":s.title);
+  burst(6);
+  $("#modalTitle").textContent=s.title;
+  $("#modalSub").textContent=s.featured
+    ? "Idhu dhaan special memory — periya gold frame-la vechirukom!"
+    : (s.media&&s.media.type==="video")
+    ? "Happy Birthday TV-la play aagura video — inga sound-oda paarunga!"
+    : "Island suthi frame-la iruka avanga memory photo.";
+  if(window.__tvPause) window.__tvPause(); else { var cv=$("#cinemaVideo"); if(cv) cv.pause(); }
+  $("#captionInput").value=s.caption;
+  var pv=$("#preview");
+  pv.style.setProperty("--g1",s.g1); pv.style.setProperty("--g2",s.g2);
+  if(s.media && s.media.type==="video"){
+    pv.innerHTML='<video src="'+s.media.url+'"'+(s.media.poster?' poster="'+s.media.poster+'"':"")+' controls playsinline webkit-playsinline preload="auto"></video>'
+      +'<button type="button" class="sound-btn">Sound-oda play pannu</button>';
+    var mv=pv.querySelector("video"), sb=pv.querySelector(".sound-btn");
+    if(mv&&sb){
+      mv.muted=false; mv.volume=1;
+      sb.addEventListener("click",function(ev){
+        ev.stopPropagation();
+        mv.muted=false; mv.volume=1;
+        var pr=mv.play();
+        if(pr&&pr.then) pr.then(function(){ sb.classList.remove("show"); })
+          .catch(function(){ sb.classList.add("show"); });
+        else sb.classList.remove("show");
+      });
+      mv.addEventListener("volumechange",function(){ if(!mv.muted) sb.classList.remove("show"); });
+      var pr2=mv.play();
+      if(pr2&&pr2.catch) pr2.catch(function(){
+        /* sound autoplay block: muted-a play panni, tap panna sound varum */
+        mv.muted=true;
+        var pr3=mv.play(); if(pr3&&pr3.catch) pr3.catch(function(){});
+        sb.classList.add("show");
+      });
+    }
+  }else if(s.media){
+    pv.innerHTML='<img src="'+s.media.url+'" alt="'+escapeHTML(s.title)+' memory">';
+  }else{
+    pv.innerHTML='<div class="empty">'+(s.kind==="video"?vidSVG:camSVG)+
+      '<b>Memory frame ready!</b><span>Keezha iruka button-la photo / video veinga</span></div>';
+  }
+  $("#overlay").classList.add("open");
+  completeQuest("memory");
+}
+function closeModal(){
+  $("#overlay").classList.remove("open");
+  var v=$("#preview video"); if(v) v.pause();
+  if(window.__tvResume) window.__tvResume();
+  else { var cv=$("#cinemaVideo");
+    if(cv&&cv.play){ var pr=cv.play(); if(pr&&pr.catch) pr.catch(function(){}); } }
+}
+window.__openStation=function(i){
+  var st=stations[i]; if(!st) return;
+  if(st.media&&st.media.type==="video"){ /* videos TV-laye dhaan */
+    if(window.__tvKick) window.__tvKick();
+    say("Indha video Happy Birthday TV-laye play aagum!");
+    return;
+  }
+  openStation(st);
+};
+$("#closeModal").addEventListener("click",closeModal);
+$("#overlay").addEventListener("click",function(ev){ if(ev.target===this) closeModal(); });
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape") closeModal();
+  if(!$("#overlay").classList.contains("open")||!current) return;
+  if(ev.key==="ArrowRight") stepMemory(1);
+  if(ev.key==="ArrowLeft") stepMemory(-1);
+});
+function stepMemory(dir){
+  var i=stations.indexOf(current);
+  for(var k=1;k<=stations.length;k++){
+    var cand=stations[((i+dir*k)%stations.length+stations.length)%stations.length];
+    if(!(cand.media&&cand.media.type==="video")){ openStation(cand); return; }
+  }
+}
+$("#prevBtn").addEventListener("click",function(){ stepMemory(-1); });
+$("#nextBtn").addEventListener("click",function(){ stepMemory(1); });
+$("#uploadBtn").addEventListener("click",function(){ $("#fileInput").click(); });
+$("#fileInput").addEventListener("change",function(){
+  var f=this.files && this.files[0];
+  this.value="";
+  if(!f||!current) return;
+  var isVideo=f.type.indexOf("video")===0;
+  if(current.media&&current.media.url.indexOf("blob:")===0) URL.revokeObjectURL(current.media.url);
+  current.media={url:URL.createObjectURL(f), poster:null, type:isVideo?"video":"photo"};
+  /* TV playlist pazhaya videos-aye play pannum; upload indha frame-la mattum */
+  renderStations(); openStation(current);
+  addHearts(5); burst(8);
+  say("Frame maathiyaachu! Azhaga iruku!");
+});
+$("#captionInput").addEventListener("input",function(){
+  if(!current) return;
+  current.caption=this.value.trim()||current.title; current.short=current.caption;
+  renderStations();
+});
+renderStations();
+
+/* ---------- oonjal (simple: aadu, Erangu) ---------- */
+$("#swExit").addEventListener("click",function(){
+  if(window.__sofaMode&&window.__exitSofa) window.__exitSofa();
+  else if(window.__seesawMode&&window.__exitSeesaw) window.__exitSeesaw();
+  else if(window.__exitOonjal) window.__exitOonjal();
+});
+
+/* ---------- letter (game ullaye) ---------- */
+window.__openLetter=function(){
+  $("#letterOverlay").classList.add("open");
+  completeQuest("letter"); addHearts(3); burst(6);
+  say("Letter padichiya? Azhudhutiya?");
+};
+$("#letterBtn").addEventListener("click",function(){ window.__openLetter(); });
+$("#closeLetter").addEventListener("click",function(){
+  $("#letterOverlay").classList.remove("open");
+});
+
+/* ---------- catch hearts (3D, game ullaye) ---------- */
+$("#catchStart").addEventListener("click",function(){ if(window.__startCatch) window.__startCatch(); });
+
+/* ---------- cake (3D, game ullaye) ---------- */
+$("#cutCake").addEventListener("click",function(){ if(window.__cutCakeManual) window.__cutCakeManual(); });
+$("#relightCake").addEventListener("click",function(){ if(window.__relightCake) window.__relightCake(); });
+/* ---------- game HUD wiring ---------- */
+/* Play: mudhal-la splash-a remove pannu (game controls free aaganum),
+   apram dhaan TV video start pannu. Fullscreen/orientation lock try
+   panna koodadhu — phone webview-la adhu game-a block pannidum;
+   forced-landscape CSS-e phone-a side-la pudicha sariya kaattum. */
+var gameStarted=false;
+function startGame(){
+  if(gameStarted) return;
+  gameStarted=true;
+  var splash=$("#splash");
+  splash.classList.add("hide");
+  setTimeout(function(){ splash.style.display="none"; },520);
+  $("#worldLoading").classList.add("hide");
+  if(window.__tvStart) window.__tvStart();
+  say("Vaa vaa! Joystick vachi island suthi po!");
+  try{ confetti(60); burst(8); }catch(e){}
+  if(window.__userActed) window.__userActed();
+}
+$("#playBtn").addEventListener("click",startGame);
+$("#playBtn").addEventListener("touchend",function(ev){
+  ev.preventDefault(); startGame();
+},{passive:false});
+$("#questToggle").addEventListener("click",function(){
+  $("#questPanel").classList.toggle("show");
+  $("#settingsPanel").classList.remove("show");
+});
+$("#settingsBtn").addEventListener("click",function(){
+  $("#settingsPanel").classList.toggle("show");
+  $("#questPanel").classList.remove("show");
+});
+syncNames();
+})();
+</script>
+</body>
+</html>
